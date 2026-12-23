@@ -559,7 +559,7 @@
 
   // Big coloured hoops, hinged into each other like a gyroscope, whirl around the letter and come to rest as a target
   FX.add({
-    name: 'hoops-3d', sfx: 'whooshes', time: 2.4, hide: 2.2,
+    name: 'hoops-3d', sfx: 'whooshes', big: true, time: 2.4, hide: 2.2,
     make(c) {
       const u = c.u, FAR = 130 * u, n = 4, colors = K.shuffle(TOY), way = K.pick([-1, 1]);
       const hoops = list(n, (i) => ({ r: (44 - i * 7.6) * u, color: colors[i], turns: (i % 2 ? -1 : 1) * way * K.pick([2, 3, 3]) * PI }));

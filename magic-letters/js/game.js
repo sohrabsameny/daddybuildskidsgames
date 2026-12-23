@@ -19,7 +19,7 @@
   const timers = new Set();
   function later(sec, fn) { const id = setTimeout(() => { timers.delete(id); fn(); }, sec * 1000); timers.add(id); return id; }
   function cancel(...ids) { ids.forEach((id) => { clearTimeout(id); timers.delete(id); }); }
-  function show(screen) { cancel(...timers); Voice.stop(); game.dataset.screen = screen; }
+  function show(screen) { cancel(...timers); Voice.stop(); game.dataset.screen = screen; document.activeElement.blur(); }
   /** plays a short css animation (a class of css/game.css), again from the start when it is still running */
   function replay(el, name) {
     clearTimeout(el[name]); el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
@@ -29,29 +29,30 @@
   /* ------------------------------------------- what the child has played, kept on this computer only */
   const saved = { level: 3, plays: {} };
   try { Object.assign(saved, JSON.parse(localStorage.getItem('magic-letters') || '{}')); } catch (e) { /* private window */ }
-  if (!WORDS[saved.level]) saved.level = 3;
+  if (!Array.isArray(WORDS[saved.level])) saved.level = 3;
   if (!saved.plays || typeof saved.plays !== 'object') saved.plays = {};
   const save = () => { try { localStorage.setItem('magic-letters', JSON.stringify(saved)); } catch (e) { /* private window */ } };
 
   /** starts with the 12 easiest words of the level; every finished word lets a new one in */
   const recent = [];
   function chooseWord() {
-    const all = WORDS[saved.level], plays = (w) => saved.plays[w[0]] || 0;
-    const known = all.filter((w) => plays(w) > 0), open = all.slice(0, Math.max(12, 12 + known.length));
+    const all = WORDS[saved.level], plays = (w) => +saved.plays[w[0]] || 0;
+    const known = all.filter((w) => plays(w) > 0), open = all.slice(0, 12 + known.length);
+    while (recent.length > Math.min(8, open.length - 1)) recent.shift();        // the last 8 words do not come back (fewer when the list is short)
     const fresh = open.filter((w) => !recent.includes(w[0])), old = fresh.filter((w) => plays(w) > 0);
     let list = fresh;
     if (!known.length) list = [all[0]];                                        // the very first word: CAT
     else if (old.length > 3 && FX.K.chance(0.25)) list = old;                  // now and then an old friend
     else { const least = Math.min(...fresh.map(plays)); list = fresh.filter((w) => plays(w) === least); }
     const [text, sounds, pics] = pick(list);
-    recent.push(text); if (recent.length > 8) recent.shift();
+    recent.push(text);
     return { text, sounds: sounds.split(' '), pics: pics.split(' ') };
   }
 
   /* ------------------------------------------- pictures */
   const images = new Map();
-  function loadPicture(name) {
-    if (!images.has(name)) { const i = new Image(); i.src = 'img/' + name + '.webp'; images.set(name, i); }
+  function loadPicture(name) {                                                 // 'cat' is img/cat.webp, 'my-cat.png' is img/my-cat.png
+    if (!images.has(name)) { const i = new Image(); i.src = 'img/' + name + (/\.\w+$/.test(name) ? '' : '.webp'); images.set(name, i); }
     return images.get(name);
   }
 
@@ -88,11 +89,12 @@
   function call(delay, n = 0) {
     cancel(callId); callDue = performance.now() + delay * 1000;
     callId = later(delay, () => {
-      if (!document.hidden) speak(at);
+      speak(at);
       if (n < 30) call(GAPS[Math.min(n, GAPS.length - 1)], n + 1);             // nobody there any more? then be quiet
     });
   }
   function speak(i, once) {
+    if (document.hidden) return;                                               // another window or tab is in front: be quiet
     const el = letters[i];
     Voice.say('letters', word.sounds[i], { once, start: () => el.classList.add('is-speaking'), end: () => el.classList.remove('is-speaking') });
   }
@@ -124,7 +126,7 @@
   const DANCE = ['sway', 'hop', 'wiggle', 'breathe', 'float', 'twist', 'nod', 'jelly'];
 
   function finish() {
-    saved.plays[word.text] = (saved.plays[word.text] || 0) + 1; save();
+    saved.plays[word.text] = (+saved.plays[word.text] || 0) + 1; save();
     letters.forEach((el, i) => later(0.75 + i * 0.09, () => replay(el, 'is-hop')));
     later(1.6, reveal);
   }
@@ -160,6 +162,7 @@
     el.alt = cls === 'main' ? word.text : ''; el.draggable = false; return box;
   }
   function sayWord() {
+    if (document.hidden) return;
     Voice.say('words', word.text, { start: () => { replay(picture, 'is-said'); letters.forEach((el, i) => later(i * 0.06, () => replay(el, 'is-hop'))); } });
   }
   /** typing or tapping during the party makes more party */
@@ -174,6 +177,7 @@
 
   /* ------------------------------------------- the keyboard on the screen */
   const spots = {};                                                            // KeyQ -> the button at that place
+  let latin = null;                                                            // does the real keyboard write A to Z? null: not known yet
   ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((row) => {
     const line = document.createElement('div'); line.className = 'row';
     [...row].forEach((ch) => {
@@ -188,20 +192,24 @@
   function keyOf(ch) { return $(`.key[data-key="${ch}"]`, keyboard); }
   /** French, German ... keyboards have some letters in other places: show them where they really are */
   function learn(code, ch) {
+    if (code === 'Semicolon' && ch === 'M' && !spots.Semicolon) {              // French: the M is on the right of the L
+      spots.Semicolon = keyOf('M'); spots.KeyM = null; keyboard.children[1].append(spots.Semicolon);
+    }
     const here = spots[code], there = keyOf(ch); if (!here || !there || here === there) return;
     const old = here.dataset.key; label(here, ch); label(there, old);
   }
   if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
-    navigator.keyboard.getLayoutMap().then((map) => { for (const code in spots) { const ch = (map.get(code) || '').toUpperCase(); if (/^[A-Z]$/.test(ch)) learn(code, ch); } }).catch(() => {});
+    navigator.keyboard.getLayoutMap().then((map) => {
+      for (const code of ['Semicolon', ...Object.keys(spots)]) { const ch = (map.get(code) || '').toUpperCase(); if (/^[A-Z]$/.test(ch)) { latin = true; learn(code, ch); } }
+    }).catch(() => {});
   }
 
   /* ------------------------------------------- the real keyboard */
-  let latin = null;
   /** the letter a key stands for, or '' */
   function letterOf(e) {
     const k = e.key || '', place = /^Key([A-Z])$/.exec(e.code || '');
     const ch = k === 'İ' || k === 'ı' ? 'I' : k.length === 1 ? k.toUpperCase() : '';
-    if (/^[A-Z]$/.test(ch)) { latin = true; if (place) learn(e.code, ch); return ch; }
+    if (/^[A-Z]$/.test(ch)) { latin = true; learn(e.code, ch); return ch; }
     if (!place) return '';
     if (/^[ -~]$/.test(k)) return latin ? '' : place[1];                       // a comma or a quote where English has a letter
     if (k !== 'Dead' && k !== 'Process' && k !== 'Unidentified') latin = false;
@@ -248,10 +256,14 @@
     $$('#levels button').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.level === +n)));
     if (sound) for (let i = 0; i < n; i++) SFX.play('hit', i, i * 0.1);
   }
-  $('#play').addEventListener('click', play);
-  $('#next').addEventListener('click', next);
   $('#home').addEventListener('click', home);
-  $$('#levels button').forEach((b) => b.addEventListener('click', () => setLevel(+b.dataset.level, true)));
+  /* Small hands slap, slide or use two fingers, and the browser does not call that a click. So these buttons answer as soon as they are touched. */
+  const start = () => { if (game.dataset.screen === 'start') play(); };
+  ['pointerdown', 'click'].forEach((t) => {
+    $('#play').addEventListener(t, start);
+    $('#next').addEventListener(t, next);
+    $$('#levels button').forEach((b) => b.addEventListener(t, () => { if (t !== 'click' || +saved.level !== +b.dataset.level) setLevel(+b.dataset.level, true); }));
+  });
   game.addEventListener('pointerdown', (e) => { if (game.dataset.screen === 'reveal' && !e.target.closest('button')) party(e.clientX, e.clientY); });
   const full = $('#full');
   if (!document.fullscreenEnabled) full.hidden = true;
@@ -259,11 +271,12 @@
     if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
     document.documentElement.requestFullscreen().then(() => { if (navigator.keyboard && navigator.keyboard.lock) return navigator.keyboard.lock(); }).catch(() => {});
   });
-  $$('#tools button, #next, #play, #levels button').forEach((b) => b.addEventListener('pointerup', () => b.blur()));        // so the space bar does not press it again
+  $$('#tools button, #next, #play, #levels button').forEach((b) => ['pointerup', 'click'].forEach((t) => b.addEventListener(t, () => b.blur())));     // so the space bar does not press it again
 
   /* ------------------------------------------- the browser */
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, Voice.unlock, true));     // sound is only allowed after a press
-  ['contextmenu', 'dragstart', 'selectstart'].forEach((t) => addEventListener(t, (e) => e.preventDefault()));
+  ['contextmenu', 'dragstart', 'selectstart', 'gesturestart'].forEach((t) => addEventListener(t, (e) => e.preventDefault()));
+  addEventListener('touchend', (e) => { if (e.cancelable && e.target.closest && !e.target.closest('#start, #next, #tools')) e.preventDefault(); }, { passive: false });      // iPad: fast tapping must not zoom
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) Voice.stop();
     else if (game.dataset.screen === 'play' && at < letters.length) call(0.6);

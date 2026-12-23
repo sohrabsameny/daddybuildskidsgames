@@ -3,7 +3,8 @@
  *
  *   ['CAT', 'K AE T', 'cat-face cat black-cat']
  *     |        |        |
- *     |        |        pictures in img/ (the first one is the big one)
+ *     |        |        square pictures in img/ (the first one is the big one). cat is the file
+ *     |        |        img/cat.webp; other kinds are written with their ending: 'my-cat.png'
  *     |        one sound per LETTER, so a word of 3 letters has 3 sounds
  *     the word, in capital letters
  *
@@ -30,7 +31,7 @@ window.WORDS = {
     ['CUP', 'K AH P', 'cup-with-straw hot-beverage'],
     ['FOX', 'F AA KS', 'fox'],
     ['BOX', 'B AA KS', 'package'],
-    ['HEN', 'HH EH N', 'rooster chicken'],
+    ['HEN', 'HH EH N', 'chicken'],
     ['BUG', 'B AH G', 'lady-beetle bug beetle'],
     ['MAP', 'M AE P', 'world-map'],
     ['PEN', 'P EH N', 'pen fountain-pen'],
@@ -60,7 +61,7 @@ window.WORDS = {
     ['OWL', 'AW AW L', 'owl'],
     ['BOY', 'B OY OY', 'boy'],
     ['JAR', 'JH AA R', 'jar'],
-    ['TOY', 'T OY OY', 'teddy-bear yo-yo nesting-dolls'],
+    ['TOY', 'T OY OY', 'yo-yo teddy-bear nesting-dolls'],
     ['PIE', 'P AY AY', 'pie'],
     ['EAR', 'IY IY R', 'ear'],
     ['ARM', 'AA R M', 'flexed-biceps'],

@@ -277,7 +277,7 @@
 
   // the sun comes up behind the letter: broad golden rays turn slowly and toy stars jump out
   FX.add({
-    name: 'starburst-rays', sfx: 'magic', time: 2.3, hide: 1.9,
+    name: 'starburst-rays', sfx: 'magic', big: true, time: 2.3, hide: 1.9,
     make(c) {
       const u = c.u, far = Math.max(c.W, c.H) * 0.62, turn = K.rand(0, TAU), way = K.pick([-1, 1]);
       const stars = spread(c, 18, (i, v) => ({

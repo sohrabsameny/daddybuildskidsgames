@@ -16,6 +16,7 @@
     if (!AC) return;
     if (!ctx) {
       ctx = new AC();
+      if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) { /* old */ }     // iPad, iPhone: also with the switch on "silent"
       out = ctx.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6; out.connect(ctx.destination);
       voiceBus = ctx.createGain(); voiceBus.gain.value = 1.5; voiceBus.connect(out);
       sfxBus = ctx.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(out);
@@ -75,7 +76,7 @@
   }
   function duck(sec) {                                       // effects step back while the voice speaks
     const t = ctx.currentTime, q = sfxBus.gain;
-    q.cancelScheduledValues(t); q.setTargetAtTime(0.16, t, 0.03); q.setTargetAtTime(0.5, t + sec, 0.15);
+    q.cancelScheduledValues(t); q.setTargetAtTime(0.16, t, 0.01); q.setTargetAtTime(0.5, t + sec, 0.15);
   }
 
   /* --------------------------------------------------------------- effects */

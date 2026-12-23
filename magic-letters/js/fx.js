@@ -7,12 +7,18 @@
  *     sfx: 'sparkle',            // a sound from js/audio.js
  *     time: 1.8,                 // seconds
  *     make(c) {                  // called once, when the letter was typed
- *       const stars = c.many(40, () => ({ a: K.rand(0, K.TAU), v: K.rand(2, 9) }));
- *       return (g, t, p, dt) => {          // called for every picture frame
- *         for (const s of stars) { ... }   // p runs from 0 to 1, t in seconds
+ *       const stars = c.many(40, () => ({ way: K.rand(0, K.TAU), far: K.rand(10, 60), color: K.pick(K.colors) }));
+ *       return (g, t, p) => {    // paints one picture, about 60 times a second; g is the canvas
+ *         for (const s of stars) {
+ *           g.fillStyle = s.color;
+ *           K.star(g, c.x + Math.cos(s.way) * s.far * p * c.u, c.y + Math.sin(s.way) * s.far * p * c.u, 5 * (1 - p) * c.u);
+ *           g.fill();
+ *         }
  *       };
  *     },
  *   });
+ *
+ * t is the time in seconds, p runs from 0 to 1 (a fourth one, dt, is the time since the last picture).
  *
  * c: W H  screen size | x y  middle of the typed letter | s  its height
  *    floor  the ground the letters stand on | u  1% of the shorter screen side

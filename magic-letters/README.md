@@ -23,24 +23,37 @@ works without internet. Press the big round button (or any letter) to start.
 | three buttons at the start | words of 3, 4 or 5 letters |
 | Esc | back to the start |
 
+**On a tablet or phone** the game needs a web address. If you make this
+repository public, so that everybody can see it, GitHub gives it one for free:
+*Settings*, *Pages*, *Deploy from a branch*, `main` and `/ (root)`, *Save*. A
+minute later the game is at
+`https://sohrabsameny.github.io/daddybuildskidsgames/magic-letters/`.
+
 Your keyboard can be set to another language (Persian, Arabic, Russian ...): the
 game then uses the English letter printed at the same place.
 
 The game begins with the easiest words and lets in a new one each time a word is
 finished. What was played is kept in this browser only.
 
-If your computer or tablet is set to show less motion, the game leaves out the
-big shows and the wildest surprises.
+The surprises do not flash, but some are wild. If that is too much for your child,
+set your computer or tablet to show less motion (Windows: *Animation effects* off,
+Mac and iPad: *Reduce motion* on). The game then leaves out the big shows and the
+wildest surprises.
 
 ## Change it
 
-**Add a word:** put a square picture into `img/` and one line into `js/words.js`.
+**Add a word** of 3, 4 or 5 letters (or the name of your child): put a square
+picture into `img/` (`.webp`, `.png` or `.jpg`) and one line into `js/words.js`.
 The top of that file explains how. A new word without a recording is read by the
-voice of the computer. This checks your list:
+voice of the computer. If you have [Python](https://www.python.org/), this finds
+mistakes in your list:
 
 ```bash
-pip install cmudict && python3 tools/check-words.py
+python3 tools/check-words.py
 ```
+
+On Windows it is `py tools/check-words.py`. After `pip install cmudict` it also
+compares the sounds with a pronouncing dictionary.
 
 **See every surprise:** open `effects.html`.
 
@@ -60,7 +73,7 @@ pip install cmudict && python3 tools/check-words.py
 
 ## Made with
 
-- Pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT licence
+- Pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT licence (only the brick was drawn for this game)
 - Letters: [Fredoka](https://github.com/hafontia/Fredoka-One) by the Fredoka project authors, SIL Open Font License
 - Voice: made with [Kokoro-82M](https://github.com/hexgrad/kokoro), Apache licence 2.0
 
