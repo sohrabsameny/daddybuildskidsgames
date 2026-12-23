@@ -1,5 +1,5 @@
-The two fonts in css/fonts.css, "Letters" and "Letters Toy", are made from the
-capital letters of Fredoka Bold. "Letters Toy" adds the colours and the thickness.
+The fonts in css/fonts.css ("Letters", "Letters Toy" and the other "Letters ..." colours)
+are made from the capital letters of Fredoka Bold. The toy fonts add the colours and the thickness.
 Both are, like Fredoka itself, under the SIL Open Font License:
 
 Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)

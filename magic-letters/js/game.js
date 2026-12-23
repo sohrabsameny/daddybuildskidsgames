@@ -128,8 +128,9 @@
     letters.forEach((el, i) => later(0.75 + i * 0.09, () => replay(el, 'is-hop')));
     later(1.6, reveal);
   }
+  let opened = 0;                                                              // when this party began
   function reveal() {
-    show('reveal'); FX.hurry(5);
+    show('reveal'); FX.hurry(5); opened = performance.now();
     const main = loadPicture(word.pics[0]), names = word.pics.slice(1);
     while (names.length < 6) names.push(...word.pics);
     const pals = names.slice(0, 6);
@@ -141,8 +142,8 @@
     }));
     const x = picture.offsetLeft + picture.offsetWidth / 2, y = picture.offsetTop + picture.offsetHeight / 2;
     const s = picture.offsetHeight, pics = word.pics.map(loadPicture);
-    SFX.play('tada'); const party = FX.show(null, { x, y, s, floor: y + s * 0.62, word: word.text, ch: word.text[0], pics });
-    picture.style.setProperty('--late', (party ? party.time - 1 : 0) + 's');   // the friends come when the show is nearly over
+    SFX.play('tada'); const act = FX.show(null, { x, y, s, floor: y + s * 0.62, word: word.text, ch: word.text[0], pics });
+    picture.style.setProperty('--late', (act ? act.time - 1 : 0) + 's');   // the friends come when the show is nearly over
 
     later(0.7, sayWord);
     let t = 2.3;                                                               // C ... A ... T ... CAT!
@@ -224,8 +225,11 @@
     if (e.key.length === 1 || /^(Tab|Backspace|Enter|Arrow|Page|Home|End)/.test(e.key)) e.preventDefault();          // no scrolling, no going back
     if (e.repeat) return;
     if (ch) press(ch);
-    else if (e.key === ' ' || e.key === 'Enter') { if (screen === 'start') play(); else if (screen === 'reveal') next(); else if (at < letters.length) call(0); }
-    else if (e.key.length === 1 && screen === 'play' && at < letters.length) miss();
+    else if (e.key === ' ' || e.key === 'Enter') {
+      if (screen === 'start') play();
+      else if (screen === 'play') { if (at < letters.length) call(0); }
+      else if (performance.now() - opened > 2500) next(); else party();         // little hands hit the space bar all the time: do not skip the picture
+    } else if (e.key.length === 1 && screen === 'play' && at < letters.length) miss();
   });
   addEventListener('keyup', (e) => { const k = keyOf(letterOf(e) || '-'); if (k) k.classList.remove('is-down'); });
   addEventListener('blur', () => $$('.is-down', keyboard).forEach((k) => k.classList.remove('is-down')));
@@ -248,7 +252,7 @@
   $('#next').addEventListener('click', next);
   $('#home').addEventListener('click', home);
   $$('#levels button').forEach((b) => b.addEventListener('click', () => setLevel(+b.dataset.level, true)));
-  picture.addEventListener('pointerdown', (e) => { if (game.dataset.screen === 'reveal') { party(e.clientX, e.clientY); } });
+  game.addEventListener('pointerdown', (e) => { if (game.dataset.screen === 'reveal' && !e.target.closest('button')) party(e.clientX, e.clientY); });
   const full = $('#full');
   if (!document.fullscreenEnabled) full.hidden = true;
   full.addEventListener('click', () => {
@@ -271,6 +275,9 @@
   FX.onBusy = (busy) => game.classList.toggle('is-busy', busy);                // the awaited letter stays in front of the effects
   FX.init($('#fx')); FX.loadSprites('img/fx/');
   setLevel(saved.level);
-  if (document.fonts && window.CSS && CSS.supports('font-tech(color-COLRv1)')) document.fonts.load('700 100px "Letters Toy"').then((f) => { FX.toy = f.length > 0; }).catch(() => {});
+  if (document.fonts && window.CSS && CSS.supports('font-tech(color-COLRv1)')) {
+    document.fonts.load('700 100px "Letters Toy"').then((f) => { FX.toy = f.length > 0; }).catch(() => {});
+    document.fonts.forEach((f) => f.load().catch(() => {}));                   // all colours of the letters, before they are needed
+  }
   game.dataset.screen = 'start';
 })();

@@ -587,7 +587,7 @@
               z: z * m,
               x: lerp(c.x + x, mx + Math.cos(A) * R0 * 1.12 * o.lane, m),
               y: lerp(c.y + y, my + z * tall * o.lane + o.high * S, m),
-              k: 1 + m * (1 + 0.5 * z),
+              k: 1 + m * (1.7 + 0.8 * z), // large when they fly past in front
             };
           })
           .sort((a, b) => a.z - b.z);

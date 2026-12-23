@@ -125,7 +125,8 @@
     /** a glossy capital letter, the same look as the letters of the word. size = height of the letter box */
     letter(g, ch, x, y, size, color = '#ffd23f', o = {}) {
       const alpha = o.alpha === undefined ? 1 : o.alpha; if (size <= 0 || alpha <= 0) return;
-      const im = cached('letter' + ch + color + FX.toy, 256, (q) => (FX.toy ? toyLetter : flatLetter)(q, ch, color));
+      const fine = size * 1.2 * scale > 300;                    // as large as in the word: painted with more pixels, so that it stays sharp
+      const im = cached('letter' + ch + color + FX.toy + fine, fine ? 640 : 256, (q) => (FX.toy ? toyLetter : flatLetter)(q, ch, color));
       const al = g.globalAlpha; g.save(); g.globalAlpha = al * clamp(alpha); g.translate(x, y); if (o.rot) g.rotate(o.rot);
       g.scale(o.sx === undefined ? 1 : o.sx, o.sy === undefined ? 1 : o.sy); g.drawImage(im, -size * 0.6, -size * 0.6, size * 1.2, size * 1.2); g.restore();
     },
@@ -149,15 +150,17 @@
     return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
   }
 
-  /* the letters of the word, painted on a canvas of 256 x 256 (= 1.2 x the font size) */
-  const EM = 256 / 1.2, X0 = 128, Y0 = 128 + EM * 0.35;
-  function write(q, font, ch, dx = 0, dy = 0) { q.font = `700 ${EM}px ${font}`; q.textAlign = 'center'; q.fillText(ch, X0 + dx * EM, Y0 + dy * EM); }
+  /** one letter of the word in the middle of a square canvas (which is 1.2 x as wide as the font size) */
+  function write(q, font, ch, dx = 0, dy = 0) {
+    const n = q.canvas.width, em = n / 1.2;
+    q.font = `700 ${em}px ${font}`; q.textAlign = 'center'; q.fillText(ch, n / 2 + dx * em, n / 2 + (0.35 + dy) * em);
+  }
   /** the thick lacquered letter: the yellow one of the colour font, dyed in another colour with its light and shade kept */
   function toyLetter(q, ch, color) {
-    const layer = () => { const c = document.createElement('canvas'); c.width = c.height = 256; return c.getContext('2d'); };
+    const n = q.canvas.width, layer = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c.getContext('2d'); };
     const mix = (to, how, paint, alpha = 1) => {
       to.globalCompositeOperation = how; to.globalAlpha = alpha;
-      if (typeof paint === 'string') { to.fillStyle = paint; to.fillRect(0, 0, 256, 256); } else to.drawImage(paint.canvas, 0, 0);
+      if (typeof paint === 'string') { to.fillStyle = paint; to.fillRect(0, 0, n, n); } else to.drawImage(paint.canvas, 0, 0);
     };
     const gold = layer(), shine = layer(); write(gold, '"Letters Toy"', ch);
     mix(q, 'source-over', gold); if (/^#ffd[26]3/i.test(color)) return;
@@ -169,19 +172,19 @@
   function flatLetter(q, ch, color) {
     const font = K.font(1).slice(8);
     q.fillStyle = color; for (let i = 8; i > 0; i--) write(q, font, ch, -0.006 * i, 0.007 * i);
-    q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,0,40,.5)'; q.fillRect(0, 0, 256, 256);
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,0,40,.5)'; q.fillRect(0, 0, q.canvas.width, q.canvas.width);
     q.globalCompositeOperation = 'source-over'; q.fillStyle = 'rgba(255,255,255,.8)'; write(q, font, ch, 0.012, -0.012);
     q.fillStyle = color; write(q, font, ch);
   }
 
-  const store = new Map();
+  /** paints something only once and keeps the picture; when there are too many, the one that was not used for the longest time goes */
+  const small = new Map(), large = new Map();
   function cached(key, size, paint) {
+    const store = size > 256 ? large : small, most = size > 256 ? 16 : 400;
     let c = store.get(key);
-    if (!c) {
-      if (store.size > 400) store.delete(store.keys().next().value);
-      c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d')); store.set(key, c);
-    }
-    return c;
+    if (c) store.delete(key);
+    else { if (store.size >= most) store.delete(store.keys().next().value); c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d')); }
+    store.set(key, c); return c;
   }
 
   /** the small pictures in img/fx/ */
@@ -236,7 +239,7 @@
       return e && start(e, at);
     },
     /** everything still running hurries to its end */
-    hurry(k = 3) { for (const r of running) r.rate = Math.max(r.rate, k); },
+    hurry(k = 3) { for (const r of running) rush(r, k); },
     clear() { for (const r of running) bye(r); running = []; tell(); if (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); } },
     step,
   };
@@ -257,8 +260,8 @@
     let draw;
     try { draw = e.make(c); } catch (err) { console.error('effect ' + e.name, err); return e; }
     const live = running.filter((r) => r.rate === 1 && !r.show);
-    if (live.length >= 2) live[0].rate = 2.6;                 // fast typing: older effects make room
-    if (running.length >= 5) bye(running.shift());
+    if (live.length >= 2) rush(live[0], 2.6);                 // fast typing: older effects make room
+    if (running.length >= 5) bye(running.splice(running.findIndex((r) => !r.show), 1)[0]);     // never the big show
     const r = { e, c, draw, t: 0, rate: 1, show: shows.includes(e), el: null };
     if (e.hide && at.el) { r.el = at.el; r.el.style.opacity = 0; }     // the effect draws the letter itself for a while
     running.push(r); tell();
@@ -266,25 +269,27 @@
     if (!raf && !FX.manual) { last = 0; raf = requestAnimationFrame(frame); }
     return e;
   }
+  /** plays the rest of an effect k times as fast; on a very slow computer it is cut off when it should have been over */
+  function rush(r, k) { if (k > r.rate) { r.rate = k; r.left = (r.e.time - r.t) / k + 0.3; } }
   let told = false;
   function tell() { const b = running.some((r) => r.t < r.e.time * 0.85); if (b !== told) { told = b; FX.onBusy(b); } }
   function bye(r) { if (r.el) { r.el.style.opacity = ''; r.el = null; } }
 
   function frame(now) {
     const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
-    if (dt < 0.25) {                                          // slow for a while? draw fewer things on fewer pixels
-      slow += ((dt > 0.03 ? 1 : 0) - slow) * 0.03;
-      if (slow > 0.6 && FX.quality > 0.5) { FX.quality = FX.quality > 0.7 ? 0.65 : 0.45; slow = 0; FX.resize(); }
-    }
-    step(Math.min(dt, 0.05));
+    slow += ((dt > 0.037 ? 1 : 0) - slow) * Math.min(0.4, dt * 1.8);            // (30 pictures a second are fine: some tablets do that to save power)
+    if (slow > 0.6 && FX.quality > 0.5) { FX.quality = FX.quality > 0.7 ? 0.65 : 0.45; slow = 0; FX.resize(); }     // slow for a while? draw fewer things on fewer pixels
+    step(Math.min(dt, 0.1), dt);
     raf = running.length || shake.t > 0 ? requestAnimationFrame(frame) : 0;
   }
-  function step(dt) {
+  /** draws the next picture: dt = how far the effects move on, real = the time that has really passed (both in seconds) */
+  function step(dt, real = dt) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
     running = running.filter((r) => {
       r.t += dt * r.rate; const p = r.t / r.e.time;
       if (r.el && r.t >= r.e.hide) bye(r);
-      if (p >= 1) { bye(r); return false; }
+      if (r.left !== undefined) r.left -= real;
+      if (p >= 1 || r.left <= 0) { bye(r); return false; }
       g.save(); g.setTransform(scale, 0, 0, scale, 0, 0); g.lineCap = g.lineJoin = 'round';
       try { r.draw(g, r.t, p, dt * r.rate); } catch (err) { console.error('effect ' + r.e.name, err); g.restore(); bye(r); return false; }
       g.restore(); return true;

@@ -1,11 +1,5 @@
 /* Fredoka Bold, capital letters only. (c) The Fredoka Project Authors, SIL Open Font License 1.1 */
 
-@font-palette-values --coral{font-family:'Letters Toy';override-colors:0 #FFB497,1 #FF654C,2 #E9385F,3 #8A1533,4 #E2484A,5 #FFEDE0}
-@font-palette-values --sky{font-family:'Letters Toy';override-colors:0 #A2E4FF,1 #2BA8F2,2 #2B6CDB,3 #14408A,4 #3589DE,5 #ECFBFF}
-@font-palette-values --leaf{font-family:'Letters Toy';override-colors:0 #CBF38A,1 #57C43B,2 #1C9E5C,3 #0C5C3D,4 #3DAE57,5 #F7FFE2}
-@font-palette-values --rose{font-family:'Letters Toy';override-colors:0 #FFBAD3,1 #FF6EA1,2 #DD3F8E,3 #86195A,4 #DD5596,5 #FFF0F6}
-@font-palette-values --mint{font-family:'Letters Toy';override-colors:0 #ABF3D5,1 #33C7A5,2 #12958E,3 #0B5A5E,4 #2FA99A,5 #EEFFF8}
-@font-palette-values --sleep{font-family:'Letters Toy';override-colors:0 #E9F4EE,1 #C3DAD3,2 #A3C2BD,3 #0B2B30,4 #335B5C,5 #FFFFFF}
 
 /* ------------------------------------------------------------------ stage measures */
 html,body{height:100%;margin:0;overflow:hidden;background:#0B4F57}
@@ -186,14 +180,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B4F57}
 /* what has been typed: cheerful, coloured, calm */
 #game .letter{z-index:1}
 #game .letter.is-done{transform:scale(.94)}
-.letter.is-done{--f0:#FFD9C6;--f1:#FF6B52;--f3:#A3203B;font-palette:--coral}
-.letter.is-done:nth-child(2){--f0:#D9F6FF;--f1:#35AEF3;--f3:#1B539F;font-palette:--sky}
-.letter.is-done:nth-child(3){--f0:#EBFFC4;--f1:#62C844;--f3:#17704A;font-palette:--leaf}
-.letter.is-done:nth-child(4){--f0:#FFE3EE;--f1:#FF78A8;--f3:#A02C6C;font-palette:--rose}
-.letter.is-done:nth-child(5){--f0:#DFFFF0;--f1:#3FCCAC;--f3:#147076;font-palette:--mint}
+.letter.is-done{--f0:#FFD9C6;--f1:#FF6B52;--f3:#A3203B;--toy:'Letters Coral'}
+.letter.is-done:nth-child(2){--f0:#D9F6FF;--f1:#35AEF3;--f3:#1B539F;--toy:'Letters Sky'}
+.letter.is-done:nth-child(3){--f0:#EBFFC4;--f1:#62C844;--f3:#17704A;--toy:'Letters Leaf'}
+.letter.is-done:nth-child(4){--f0:#FFE3EE;--f1:#FF78A8;--f3:#A02C6C;--toy:'Letters Rose'}
+.letter.is-done:nth-child(5){--f0:#DFFFF0;--f1:#3FCCAC;--f3:#147076;--toy:'Letters Mint'}
 /* what comes later: asleep in the dark */
 #game .letter.is-next{transform:scale(.8);opacity:.58}
-.letter.is-next{--f0:#F4FFFA;--f1:#C3DAD3;--f3:#123A3F;font-palette:--sleep}
+.letter.is-next{--f0:#F4FFFA;--f1:#C3DAD3;--f3:#123A3F;--toy:'Letters Sleep'}
 #game .letter.is-next.is-speaking{opacity:.92}
 #game .letter.is-done.is-speaking{transform:scale(1.1);z-index:2}
 /* the awaited one: big, lit, alive */
@@ -428,4 +422,4 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B4F57}
 }
 @keyframes breathe{50%{opacity:.55}}
 
-@supports font-tech(color-COLRv1){#game .letter{font-family:'Letters Toy','Letters',sans-serif}#game .letter b{text-shadow:none}}
+@supports font-tech(color-COLRv1){#game .letter{font-family:var(--toy,'Letters Toy'),'Letters',sans-serif}#game .letter b{text-shadow:-.12em .12em transparent,.12em -.12em transparent}}   /* clear shadows: so that Safari does not cut off the thick side */
