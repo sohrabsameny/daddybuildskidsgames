@@ -10,6 +10,7 @@
 <style>
   /* the same stage as in the game; the keyboard makes room for a list of all effects */
   #game{--kb:46vh}
+  #game[data-screen=reveal]{--rb:calc(46vh + 1.5*var(--H));--pb:calc(var(--rb) + 12*var(--H));--pic:calc(30*var(--H));--rs:.3}
   #list{position:absolute;z-index:8;left:0;right:0;bottom:0;height:46vh;overflow:auto;padding:14px 18px 24px;background:#3c120a;color:#ffe6c2;font:16px/1.3 system-ui,sans-serif}
   #list h2{margin:16px 0 8px;font-size:15px;font-weight:600;color:#f7be46;text-transform:capitalize}
   #list h2:first-of-type{margin-top:10px}
@@ -23,7 +24,7 @@
 <div id="game" data-screen="play" data-mood="0">
   <div id="scene" aria-hidden="true"></div>
   <section id="start" hidden><button id="play" type="button"></button></section>
-  <section id="show"><div id="picture"></div><div id="word"></div><button id="next" type="button" hidden></button></section>
+  <section id="show"><div id="picture"></div><div id="word"></div><button id="next" type="button" style="display:none"></button></section>
   <canvas id="fx" aria-hidden="true"></canvas>
   <div id="list"></div>
 </div>
@@ -37,7 +38,7 @@
   const groups = {};
   for (const how of ['add', 'addShow']) {
     const add = FX[how];
-    FX[how] = (e) => { const file = document.currentScript.src.match(/(\w+)\.js/)[1]; (groups[file] = groups[file] || []).push(e.name); add(e); };
+    FX[how] = (e) => { const file = document.currentScript.src.match(/([\w-]+)\.js/)[1]; (groups[file] = groups[file] || []).push(e.name); add(e); };
   }
 </script>
 <script src="js/effects/light.js"></script>
@@ -48,12 +49,14 @@
 <script src="js/effects/letters.js"></script>
 <script src="js/effects/friends.js"></script>
 <script src="js/effects/magic.js"></script>
-<script src="js/effects/shows.js"></script>
+<script src="js/effects/shows-stage.js"></script>
+<script src="js/effects/shows-air.js"></script>
+<script src="js/effects/shows-magic.js"></script>
 <script>
 (function () {
   'use strict';
   const $ = (q) => document.querySelector(q), list = $('#list'), word = $('#word'), game = $('#game');
-  const picture = new Image(); picture.src = 'img/cat-face.webp';
+  const cats = ['cat-face', 'cat', 'black-cat'].map((name) => { const i = new Image(); i.src = `img/${name}.webp`; return i; }), picture = $('#picture');
   word.innerHTML = [...'CAT'].map((c, i) => `<button type="button" class="letter ${i < 2 ? 'is-done' : 'is-now'}"><b>${c}</b></button>`).join('');
 
   FX.init($('#fx'));
@@ -62,12 +65,18 @@
 
   let timer = 0;
   function play(name) {
-    const el = word.children[1], s = parseFloat(getComputedStyle(el).fontSize) * 0.94, foot = word.offsetTop + el.offsetTop + el.offsetHeight, x = el.offsetLeft + el.offsetWidth / 2, y = foot - el.offsetHeight * 0.47;
-    FX.clear();
+    const big = FX.shows.some((e) => e.name === name);
+    FX.clear(); game.dataset.screen = big ? 'reveal' : 'play'; word.lastChild.className = 'letter ' + (big ? 'is-done' : 'is-now');
     list.querySelectorAll('.on').forEach((b) => b.classList.remove('on'));
     const b = list.querySelector(`[data-name="${name}"]`); if (b) b.classList.add('on');
-    if (FX.shows.some((e) => e.name === name)) FX.show(name, { x: game.clientWidth / 2, y: y * 0.9, s: game.clientHeight * 0.4, ch: 'C', word: 'CAT', pics: [picture] });
-    else FX.play(name, { x, y, s, floor: foot, ch: 'A', color: getComputedStyle(el).getPropertyValue('--f1').trim(), el: el.firstElementChild });
+    if (big) {                                                                 // over the big picture, as when a word is finished
+      const box = document.createElement('span'); box.className = 'main'; box.append(cats[0].cloneNode()); picture.replaceChildren(box);
+      const s = picture.offsetHeight, y = picture.offsetTop + s / 2;
+      FX.show(name, { x: picture.offsetLeft + s / 2, y, s, floor: y + s * 0.62, ch: 'C', word: 'CAT', pics: cats });
+    } else {                                                                   // on the A
+      const el = word.children[1], s = parseFloat(getComputedStyle(el).fontSize) * 0.94, foot = word.offsetTop + el.offsetTop + el.offsetHeight;
+      FX.play(name, { x: el.offsetLeft + el.offsetWidth / 2, y: foot - el.offsetHeight * 0.47, s, floor: foot, ch: 'A', color: getComputedStyle(el).getPropertyValue('--f1').trim(), el: el.firstElementChild });
+    }
   }
   function playAll(names) {
     clearTimeout(timer); const name = names[0]; if (!name) return;
@@ -77,7 +86,7 @@
 
   list.innerHTML = `<p>${FX.effects.length} effects for a right letter and ${FX.shows.length} big ones for a finished word. Click one to see it on the A.</p><button type="button" id="all">Play them all</button>`;
   for (const file in groups) {
-    const h = document.createElement('h2'); h.textContent = file; list.append(h);
+    const h = document.createElement('h2'); h.textContent = file.replace('-', ': '); list.append(h);
     for (const name of groups[file]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.name = name; b.textContent = name.replace(/-/g, ' '); list.append(b); }
   }
   list.addEventListener('click', (e) => {

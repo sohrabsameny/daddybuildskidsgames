@@ -21,7 +21,6 @@
     turtle: 0.43,
     snail: 0.43,
     't-rex': 0.43,
-    sauropod: 0.43,
     'teddy-bear': 0.42,
     'hatching-chick': 0.43,
   };
@@ -1136,7 +1135,7 @@
       const base = c.floor + c.s * 0.1,
         cx = c.W / 2,
         rx = Math.min(c.W * 0.44, 78 * u),
-        ry = base - Math.max(size * 1.04, Math.min(base - rx, c.y - c.s * 0.36 - 10 * u));
+        ry = Math.max(14 * u, base - Math.max(size * 1.04, Math.min(base - rx, c.y - c.s * 0.36 - 10 * u)));
       const run = 1.55,
         q = (t) => {
           const k = span(t, 0, run);

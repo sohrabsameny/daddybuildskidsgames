@@ -215,7 +215,7 @@
   }
 
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey && !e.getModifierState('AltGraph') || /^F\d+$/.test(e.key)) return;
+    if (!e.key || e.ctrlKey || e.metaKey || e.altKey && !e.getModifierState('AltGraph') || /^F\d+$/.test(e.key)) return;
     const screen = game.dataset.screen, onButton = e.target.closest && e.target.closest('#start button, #tools button');
     if (e.key === 'Escape') { if (!document.fullscreenElement && screen !== 'start') home(); return; }
     if (screen === 'start' && /^Arrow/.test(e.key)) { e.preventDefault(); const n = +saved.level + (/Right|Down/.test(e.key) ? 1 : -1); if (WORDS[n]) setLevel(n, true); return; }

@@ -18,6 +18,12 @@
  *    floor  the ground the letters stand on | u  1% of the shorter screen side
  *    ch  the letter | color  its colour | hue  a random hue
  *    many(n, fn)  array of n things, fewer on slow computers | sound(name, delay)
+ *
+ * big: true marks an effect that moves the whole screen; people who asked for less motion do not get it.
+ *
+ * FX.addShow({ ... }) adds a big show for a finished word (js/effects/shows-*.js). It is written the same
+ * way, but x y s are the middle and the size of the big picture, floor is the top of the word below it, and
+ *    pics  the loaded pictures of the word | word  the word
  */
 (function () {
   'use strict';
@@ -188,16 +194,11 @@
   }
 
   /** the small pictures in img/fx/ */
-  const PICTURES = `airplane alien-monster automobile baby-chick balloon banana bell blowfish butterfly candy carousel-horse
-    cat-face cherries cherry-blossom clown-face coin cookie crab crown crystal-ball cupcake dog-face dolphin
-    doughnut dragon drum duck elephant fire-engine fish flying-saucer frog full-moon-face gem-stone giraffe
-    globe-showing-europe-africa glowing-star grapes guitar hamster hatching-chick hedgehog helicopter hibiscus
-    honeybee jellyfish kangaroo kick-scooter kite koala lady-beetle lion locomotive lollipop magic-wand
-    maple-leaf monkey mushroom musical-notes octopus owl panda parachute parrot party-popper penguin pineapple
-    popcorn rabbit-face railway-car red-apple red-paper-lantern ringed-planet robot rocket sailboat sauropod
-    saxophone snail snowflake snowman soccer-ball soft-ice-cream spouting-whale squid strawberry sun-with-face
-    sunflower t-rex tangerine teddy-bear tiger-face tractor tropical-fish trumpet tulip turtle umbrella unicorn
-    violin watermelon wrapped-gift yo-yo`.split(/\s+/);
+  const PICTURES = `automobile baby-chick banana candy carousel-horse cat-face cherries clown-face cookie crab crown cupcake
+    dog-face dolphin doughnut dragon drum duck elephant frog gem-stone giraffe glowing-star grapes guitar
+    hamster hatching-chick kangaroo kick-scooter koala lion locomotive lollipop monkey mushroom owl panda
+    penguin pineapple rabbit-face red-apple robot rocket sailboat snail soccer-ball strawberry sun-with-face
+    t-rex tangerine teddy-bear tiger-face trumpet turtle unicorn watermelon wrapped-gift yo-yo`.split(/\s+/);
 
   /* ------------------------------------------------------------- the engine */
   const effects = [], shows = [], byName = {}, sprites = {}, shake = { px: 0, t: 0, d: 1 };
@@ -232,10 +233,10 @@
       if (!e) { if (!bag.length) bag = K.shuffle(FX.calm ? effects.filter((q) => !q.big) : effects); e = bag.pop(); }
       return start(e, at);
     },
-    /** the big picture party when a word is finished; at.pics are the loaded pictures */
+    /** the big picture party when a word is finished; at.pics are the loaded pictures. Nothing for people who asked for less motion */
     show(name, at = {}) {
       let e = name && byName[name];
-      if (!e) { if (!showBag.length) showBag = K.shuffle(shows); e = showBag.pop(); }
+      if (!e) { if (FX.calm) return undefined; if (!showBag.length) showBag = K.shuffle(shows); e = showBag.pop(); }
       return e && start(e, at);
     },
     /** everything still running hurries to its end */
