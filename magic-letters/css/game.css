@@ -1,0 +1,428 @@
+/*
+ * The look of the game: the little theatre, the letters, the keyboard and the reveal.
+ * All sizes hang on the size of the window: --W --H --M are 1% of its width, its height and its shorter side.
+ * #game[data-screen] says which screen is shown (start, play, reveal), data-mood gives every word its own colours.
+ */
+
+/* ------------------------------------------------------------------ stage measures */
+html,body{height:100%;margin:0;overflow:hidden;background:#0B4F57}
+#game,#game *,#game *::before,#game *::after{box-sizing:border-box}
+#game{
+  --W:1cqw;--H:1cqh;--M:1cqmin;
+  /* keyboard */
+  --kh:clamp(40px,calc(8*var(--H)),92px);--kw:calc(var(--kh)*1.08);--kg:clamp(4px,calc(1.1*var(--H)),12px);
+  --kt:clamp(9px,calc(2.3*var(--H)),26px);--kx:clamp(12px,calc(3*var(--H)),34px);
+  --kd:max(clamp(9px,calc(2.2*var(--H)),24px),env(safe-area-inset-bottom,0px));
+  --kb:calc(3*var(--kh) + 2*var(--kg) + var(--kt) + var(--kd));
+  /* stage */
+  --lip:clamp(15px,calc(4.2*var(--H)),48px);
+  --fd:calc(14*var(--H));--stand:calc(6*var(--H));
+  --sat:env(safe-area-inset-top,0px);
+  --val:calc(14*var(--H) + var(--sat));
+  --wing:calc(19.6*var(--W));--wx:0px;
+  /* word */
+  --S:1.45;--in:calc(11*var(--W));
+  --fh:calc((100*var(--H) - var(--kb) - var(--lip) - var(--stand) - var(--val) - 3*var(--H))/1.19);
+  /* reveal */
+  --rs:.52;--rb:calc(var(--lip) + 4.6*var(--H));
+  --pic:min(calc(57*var(--H)),calc(48*var(--W)));--pb:calc(var(--rb) + 19.5*var(--H));
+  --pd:calc(37*var(--H));--py:calc(43*var(--H));
+  position:fixed;inset:0;overflow:hidden;overflow:clip;container-type:size;isolation:isolate;
+  background:var(--s3);
+  -webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+@supports not (width:1cqh){#game{--W:1vw;--H:1vh;--M:1vmin}}
+@media (max-aspect-ratio:1/1){#game{
+  --kg:clamp(4px,calc(1.1*var(--W)),9px);--kx:max(calc(1.6*var(--W)),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --kw:calc((100*var(--W) - 2*var(--kx) - 9*var(--kg))/10);--kh:clamp(46px,min(calc(var(--kw)*1.62),calc(8.4*var(--H))),92px);
+  --kt:calc(var(--kg)*2 + 3px);--kd:max(calc(var(--kg)*2 + 2px),env(safe-area-inset-bottom,0px));
+  --lip:clamp(15px,calc(3*var(--H)),36px);
+  --fd:calc(18*var(--H));--stand:calc(8.4*var(--H));
+  --val:calc(9.4*var(--H) + var(--sat));--wing:calc(33*var(--W));--wx:calc(-9*var(--W));
+  --in:calc(3*var(--W));
+  --rs:.93;--rb:calc(var(--lip) + 20*var(--H));
+  --pb:calc(var(--rb) + 7*var(--H) + 27*var(--W));--pic:min(calc(75*var(--W)),calc(100*var(--H) - var(--pb) - var(--val)*.92));
+  --pd:min(calc(54*var(--W)),calc(38*var(--H)));--py:calc(40*var(--H));
+}}
+/* upright tablets, then nearly square windows (split view) */
+@media (min-aspect-ratio:2/3) and (max-aspect-ratio:1/1){#game{--rs:.76;--pb:calc(var(--rb) + 6*var(--H) + 22*var(--W))}}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){#game{--rs:.6;--rb:calc(var(--lip) + 5*var(--H));--pb:calc(var(--rb) + 23*var(--H));
+  --pic:min(calc(62*var(--W)),calc(100*var(--H) - var(--pb) - var(--val)*.92))}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){#game{
+  --kg:clamp(4px,calc(1.5*var(--H)),7px);--kx:max(calc(2.2*var(--W)),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --kw:calc((100*var(--W) - 2*var(--kx) - 9*var(--kg))/10);--kh:clamp(36px,calc(11.6*var(--H)),52px);
+  --kt:7px;--kd:max(7px,env(safe-area-inset-bottom,0px));
+  --lip:13px;--fd:calc(12.5*var(--H));--stand:calc(4.6*var(--H));--val:calc(11.5*var(--H) + var(--sat));
+  --rs:.62;--pic:calc(58*var(--H));--pb:calc(var(--rb) + 20*var(--H));--pd:calc(40*var(--H));--py:calc(41*var(--H));
+}}
+
+/* gold, wood, cloth tones that never change */
+#game{
+  --g0:#FFF4C2;--g1:#FFE48C;--g2:#F7BE46;--g3:#DD9527;--g4:#9C5A14;
+  --w0:#F2BE82;--w1:#D8965A;--w2:#CB874B;--w3:#BE793F;--w5:#6C3516;
+}
+#game{--s1:#1FA69D;--s2:#097174;--s3:#004249;--h1:#0F807F;--h1s:#057072;--h1e:#3EAEA6;--h2:#065E62;--h2s:#054D53;--h2e:#19928F;--h3:#013D43;--h3s:#012F35;--h3e:#037273;--tr:#048E8B;--trs:#016F71;--tre:#54BDB5;--cl:#60AEA9;--cls:#379392;--cle:#A4DED8;--c0:#550110;--c1:#87021C;--c2:#B20E1F;--c3:#D4241E;--c4:#E9452A;--c5:#F87855;--cast:rgba(0,17,20,.30)}
+#game[data-mood="1"]{--s1:#2399E1;--s2:#2265A8;--s3:#1D3769;--h1:#2074B8;--h1s:#1D64A6;--h1e:#42A2E6;--h2:#1D5390;--h2s:#1A437A;--h2e:#2E86C9;--h3:#183462;--h3s:#13274D;--h3e:#2466A3;--tr:#1D81C9;--trs:#1B62A5;--tre:#53B2F4;--cl:#62A5DB;--cls:#4588C5;--cle:#A6D8FE;--c0:#590F00;--c1:#892603;--c2:#AE4005;--c3:#CC5A04;--c4:#E37310;--c5:#FD983A;--cast:rgba(2,12,36,.30)}
+#game[data-mood="2"]{--s1:#4FA465;--s2:#137449;--s3:#034330;--h1:#2A8250;--h1s:#147247;--h1e:#5EAC72;--h2:#08613E;--h2s:#005034;--h2e:#40925E;--h3:#023F2B;--h3s:#003021;--h3e:#237349;--tr:#358E57;--trs:#117145;--tre:#70BC81;--cl:#71AD81;--cls:#4C9367;--cle:#B0DDB8;--c0:#520126;--c1:#84013D;--c2:#AE0A4D;--c3:#D11D57;--c4:#E83E61;--c5:#F9727B;--cast:rgba(0,18,10,.30)}
+#game[data-mood="3"]{--s1:#ED5F6B;--s2:#AD384E;--s3:#6B1B32;--h1:#BF4356;--h1s:#AB364C;--h1e:#F26E79;--h2:#932B42;--h2s:#7D2037;--h2e:#D25563;--h3:#641A2D;--h3s:#501324;--h3e:#A93C4E;--tr:#D14B5D;--trs:#A9344A;--tre:#FD848B;--cl:#E78086;--cls:#CD606C;--cle:#FEC5C6;--c0:#003236;--c1:#005258;--c2:#066F72;--c3:#0D8886;--c4:#079F97;--c5:#52BAAC;--cast:rgba(34,0,8,.30)}
+#game[data-mood="4"]{--s1:#F58D1A;--s2:#BE5C1A;--s3:#80361F;--h1:#CE6A16;--h1s:#BC5B13;--h1e:#FC993F;--h2:#A64D17;--h2s:#903F18;--h2e:#DF7D29;--h3:#78351B;--h3s:#642B19;--h3e:#B96020;--tr:#DE760E;--trs:#BA5A10;--tre:#FFB06E;--cl:#F3A568;--cls:#DC8346;--cle:#FFE8D7;--c0:#002A53;--c1:#04487D;--c2:#07649D;--c3:#067CB7;--c4:#1292CA;--c5:#3BB1E0;--cast:rgba(33,1,0,.30)}
+#game[data-mood="5"]{--s1:#8EA227;--s2:#567511;--s3:#28480D;--h1:#678216;--h1s:#56730C;--h1e:#96AC41;--h2:#45630A;--h2s:#355407;--h2e:#79922A;--h3:#28440A;--h3s:#1D3509;--h3e:#59741A;--tr:#748E16;--trs:#547209;--tre:#A7BB54;--cl:#9BAF61;--cls:#7B9440;--cle:#D1E0A4;--c0:#4F0432;--c1:#7D0F4F;--c2:#A61A63;--c3:#C92870;--c4:#E1447B;--c5:#F3748F;--cast:rgba(4,18,0,.30)}
+@keyframes openL0{from{transform:none}}@keyframes openR0{from{transform:none}}[data-screen=play][data-mood="0"] .house.l{animation:openL0 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="0"] .house.r{animation:openR0 1.1s cubic-bezier(.62,0,.3,1)}@keyframes openL1{from{transform:none}}@keyframes openR1{from{transform:none}}[data-screen=play][data-mood="1"] .house.l{animation:openL1 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="1"] .house.r{animation:openR1 1.1s cubic-bezier(.62,0,.3,1)}@keyframes openL2{from{transform:none}}@keyframes openR2{from{transform:none}}[data-screen=play][data-mood="2"] .house.l{animation:openL2 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="2"] .house.r{animation:openR2 1.1s cubic-bezier(.62,0,.3,1)}@keyframes openL3{from{transform:none}}@keyframes openR3{from{transform:none}}[data-screen=play][data-mood="3"] .house.l{animation:openL3 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="3"] .house.r{animation:openR3 1.1s cubic-bezier(.62,0,.3,1)}@keyframes openL4{from{transform:none}}@keyframes openR4{from{transform:none}}[data-screen=play][data-mood="4"] .house.l{animation:openL4 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="4"] .house.r{animation:openR4 1.1s cubic-bezier(.62,0,.3,1)}@keyframes openL5{from{transform:none}}@keyframes openR5{from{transform:none}}[data-screen=play][data-mood="5"] .house.l{animation:openL5 1.1s cubic-bezier(.62,0,.3,1)}[data-screen=play][data-mood="5"] .house.r{animation:openR5 1.1s cubic-bezier(.62,0,.3,1)}
+
+/* ------------------------------------------------------------------ the painted world */
+#scene,#start,#show{position:absolute;inset:0}
+#scene{z-index:0;overflow:hidden;pointer-events:none}
+#scene>*{position:absolute}
+#scene svg{display:block;width:100%;height:100%;overflow:visible}
+#scene svg.defs{width:0;height:0}
+.c0{fill:var(--c0)}.c1{fill:var(--c1)}.c2{fill:var(--c2)}.c3{fill:var(--c3)}.c4{fill:var(--c4)}.c5{fill:var(--c5)}.w1{fill:var(--w1)}.w2{fill:var(--w2)}.w3{fill:var(--w3)}
+.hang.a{left:21%;width:calc(24*var(--M));--d:calc(var(--val) + 5*var(--H));animation-duration:9s}
+.hang.b{right:19.5%;width:calc(20*var(--M));--d:calc(var(--val) + 5.5*var(--H));animation-duration:8s;animation-delay:-3s}
+.hang.c{left:67%;width:calc(9.5*var(--M));--d:calc(var(--val) + 1.5*var(--H));animation-duration:6s;animation-delay:-2s}
+.hang.d{right:62.5%;width:calc(13*var(--M));--d:calc(var(--val) + 1.5*var(--H));animation-duration:7s;animation-delay:-5s}
+.hang.e{left:15.5%;width:calc(7*var(--M));--d:calc(var(--val) + 22*var(--H));animation-duration:5s;animation-delay:-1s}
+@media (max-aspect-ratio:1/1){
+.hang.a{left:13%;width:calc(33*var(--W));--d:calc(var(--val) + 7*var(--H))}
+.hang.b{right:9%;width:calc(29*var(--W));--d:calc(var(--val) + 13*var(--H))}
+.hang.c{left:29%;width:calc(13*var(--W));--d:calc(var(--val) + 17*var(--H))}
+.hang.d{right:31%;width:calc(20*var(--W));--d:calc(var(--val) + 3*var(--H))}
+.hang.e{left:auto;right:17%;width:calc(9*var(--W));--d:calc(var(--val) + 22.5*var(--H))}
+}
+@media (min-aspect-ratio:2/3) and (max-aspect-ratio:4/5){
+.hang.c{left:32%;width:calc(10.5*var(--W));--d:calc(var(--val) + 2*var(--H))}
+.hang.e{right:20%;width:calc(8*var(--W));--d:calc(var(--val) + 5*var(--H))}
+}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){
+.hang.a{width:calc(25*var(--W));--d:calc(var(--val) + 4*var(--H))}
+.hang.b{width:calc(23*var(--W));--d:calc(var(--val) + 6*var(--H))}
+.hang.c{left:37%;width:calc(9*var(--W));--d:calc(var(--val) + 5*var(--H))}
+.hang.d{right:36%;width:calc(14*var(--W));--d:calc(var(--val) + 2*var(--H))}
+.hang.e{right:33%;width:calc(6.5*var(--W));--d:calc(var(--val) + 12*var(--H))}
+}
+.sky{inset:0;background:radial-gradient(ellipse 62% 74% at 50% calc(100% - var(--kb) - var(--lip) - var(--fd)*.7),var(--s1) 0,var(--s2) 52%,var(--s3) 100%)}
+.flats,.floor{left:0;right:0}
+.flats{top:0;bottom:calc(var(--kb) + var(--lip) + var(--fd) - 2px)}
+.floor{bottom:0;height:calc(var(--kb) + var(--lip) + var(--fd));background:var(--w3)}
+.floor::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 46% at 52% 50%,rgba(255,226,140,.5),rgba(255,214,120,.18) 55%,transparent);opacity:0;transition:opacity .6s}
+[data-screen=reveal] .floor::after{opacity:1}
+.border{left:0;right:0;top:0;height:calc(var(--val)*1.52)}
+.valance{left:0;right:0;top:0;height:var(--val)}
+.valance svg{position:absolute;top:var(--sat);height:calc(100% - var(--sat))}
+.valance::before{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:calc(var(--val)*.13 + var(--sat));background:linear-gradient(transparent 60%,rgba(60,10,10,.0) 60%),linear-gradient(var(--g4),var(--g3) 42%,var(--g2) 62%,var(--g1) 72%,var(--g3) 80%,var(--g4) 100%);box-shadow:0 3px 0 rgba(60,6,12,.35)}
+.wing{top:0;width:var(--wing);height:calc(100*var(--H) - var(--lip)*.45)}
+.wing.l{left:var(--wx)}
+.wing.r{right:var(--wx)}
+#scene svg.tas{--t:clamp(19px,calc(5.4*var(--M)),58px);position:absolute;top:44.4%;width:var(--t);height:calc(var(--t)*1.97)}
+#scene .l .tas{left:calc(41.8% - var(--t)*.62)}
+#scene .r .tas{right:calc(41.8% - var(--t)*.62)}
+
+/* clouds, stars and moon on strings */
+.hang{top:0;transform-origin:50% 0;animation:sway 7s ease-in-out infinite alternate}
+.hang::before{content:"";position:absolute;left:50%;top:0;width:2px;height:calc(var(--d) + 6px);margin-left:-1px;background:linear-gradient(var(--cle),var(--cle));opacity:.55}
+.hang svg{margin-top:var(--d)}
+@keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+
+/* the big front curtain: closed on start, opens for every new word */
+.house{top:0;bottom:calc(var(--lip)*.5 + 1.4*var(--H));width:50.1%;transition:transform 1s cubic-bezier(.6,0,.3,1)}
+.house.l{left:0;transform:translateX(-102%)}
+.house.r{right:0;transform:translateX(102%)}
+[data-screen=start] .house{transform:none}
+[data-screen=start] .hang{animation-play-state:paused}
+
+/* stage edge and footlights */
+.front{left:0;right:0;bottom:var(--kb);height:var(--lip);transition:transform .8s cubic-bezier(.5,0,.2,1);
+  background:linear-gradient(#FFD9A6 0,#EFB172 9%,#D08A4C 22%,#B66F36 58%,#8A4A20 84%,#5B2B10 100%);
+  box-shadow:0 -5px 0 rgba(82,34,10,.28)}
+.front::after{content:"";position:absolute;left:0;right:0;top:56%;height:14%;background:linear-gradient(var(--g1),var(--g3));opacity:.85}
+[data-screen=start] .front,[data-screen=reveal] .front{transform:translateY(var(--kb))}
+.lamps{position:absolute;left:calc(var(--wing)*.5 + var(--wx));right:calc(var(--wing)*.5 + var(--wx));bottom:38%;display:flex;justify-content:space-around}
+.lamps i{position:relative;display:block;width:clamp(27px,calc(var(--lip)*1.85),84px);aspect-ratio:84/57}
+.lamps i::before{content:"";position:absolute;left:-55%;right:-55%;bottom:62%;height:235%;background:radial-gradient(ellipse 50% 88% at 50% 100%,rgba(255,240,170,.95),rgba(255,222,120,.42) 38%,rgba(255,214,110,0) 74%);opacity:.42;transition:opacity .5s}
+[data-screen=reveal] .lamps i::before,[data-screen=start] .lamps i::before{opacity:1}
+
+/* start: a follow spot rests on the closed curtain, right behind the play button */
+.spot{left:50%;top:var(--py);width:calc(var(--pd)*1.74);height:calc(var(--pd)*1.74);margin:calc(var(--pd)*-.87);border-radius:50%;opacity:0;transition:opacity .3s;
+  background:radial-gradient(closest-side,rgba(255,226,128,.95) 0,rgba(255,196,92,.74) 56%,rgba(255,164,72,.52) 90%,rgba(255,176,92,.6) 96%,rgba(255,170,80,0) 98.5%)}
+[data-screen=start] .spot{opacity:1;transition:opacity .5s .5s}
+
+/* reveal: sun rays, two follow spots and the round podium */
+.rays{display:none;left:50%;bottom:calc(var(--pb) + var(--pic)*.52);width:calc(156*var(--M));height:calc(156*var(--M));margin:0 calc(-78*var(--M)) calc(-78*var(--M));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cdefs%3E%3CradialGradient id='r' gradientUnits='userSpaceOnUse' cx='500' cy='500' r='500'%3E%3Cstop offset='.3' stop-color='%23FFF0AC' stop-opacity='.82'/%3E%3Cstop offset='.62' stop-color='%23FFE994' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23FFE48A' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='500' cy='500' r='500'%3E%3Cstop stop-color='%23FFFCDE'/%3E%3Cstop offset='.24' stop-color='%23FFF3B4' stop-opacity='.92'/%3E%3Cstop offset='.46' stop-color='%23FFEB9A' stop-opacity='.46'/%3E%3Cstop offset='.8' stop-color='%23FFE48A' stop-opacity='.08'/%3E%3Cstop offset='1' stop-color='%23FFE48A' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='500' cy='500' r='500' fill='url(%23g)'/%3E%3Cpath fill='url(%23r)' d='M500 500L1006.1 455.7L1006.1 544.3ZM500 500L990.7 631.5L960.4 714.7ZM500 500L916.1 791.4L859.2 859.2ZM500 500L791.4 916.1L714.7 960.4ZM500 500L631.5 990.7L544.3 1006.1ZM500 500L455.7 1006.1L368.5 990.7ZM500 500L285.3 960.4L208.6 916.1ZM500 500L140.8 859.2L83.9 791.4ZM500 500L39.6 714.7L9.3 631.5ZM500 500L-6.1 544.3L-6.1 455.7ZM500 500L9.3 368.5L39.6 285.3ZM500 500L83.9 208.6L140.8 140.8ZM500 500L208.6 83.9L285.3 39.6ZM500 500L368.5 9.3L455.7 -6.1ZM500 500L544.3 -6.1L631.5 9.3ZM500 500L714.7 39.6L791.4 83.9ZM500 500L859.2 140.8L916.1 208.6ZM500 500L960.4 285.3L990.7 368.5Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:raysin .7s cubic-bezier(.2,1.2,.4,1) backwards,spin 60s linear infinite}
+[data-screen=reveal] .rays{display:block}
+.beam{top:calc(var(--val)*-.4);width:calc(120*var(--H));height:calc(130*var(--H));opacity:0;transition:opacity .5s;
+  background:conic-gradient(from 171deg at 50% 0,transparent 0,rgba(255,240,180,.16) 2deg,rgba(255,243,196,.42) 9deg,rgba(255,240,180,.16) 16deg,transparent 18deg)}
+.beam.l{left:calc(6*var(--W) - 60*var(--H));transform-origin:50% 0;transform:rotate(-34deg)}
+.beam.r{right:calc(6*var(--W) - 60*var(--H));transform-origin:50% 0;transform:rotate(34deg)}
+.podium{left:50%;bottom:calc(var(--pb) - var(--pic)*.13);width:calc(var(--pic)*1.36);height:calc(var(--pic)*.3);margin-left:calc(var(--pic)*-.68);transform:translateY(60%) scale(.7);opacity:0;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+[data-screen=reveal] .podium{transform:none;opacity:1}
+[data-screen=reveal] .beam{opacity:1}
+
+/* start: friends peek out from behind the side curtains */
+.peek{display:none;width:calc(27*var(--M));aspect-ratio:1}
+.peek img{display:block;width:100%;height:100%;object-fit:contain}
+[data-screen=start] .peek{display:block}
+.peek.a{left:calc(var(--wing)*.40 + var(--wx) - 6*var(--M));top:calc(47*var(--H));animation:peekA 5s ease-in-out infinite}
+.peek.b{right:calc(var(--wing)*.40 + var(--wx) - 6*var(--M));top:calc(36*var(--H));animation:peekB 6s 1s ease-in-out infinite}
+@keyframes peekA{0%,12%,88%,100%{transform:translateX(-46%) rotate(4deg)}24%,74%{transform:translateX(6%) rotate(14deg)}}
+@keyframes peekB{0%,14%,90%,100%{transform:translateX(46%) rotate(-4deg)}26%,78%{transform:translateX(-4%) rotate(-13deg)}}
+
+/* ------------------------------------------------------------------ word */
+#show{pointer-events:none}   /* no z-index here: the awaited letter must be able to step in front of the effects */
+#show>*{pointer-events:auto}
+#game button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:none}
+#word{position:absolute;left:0;right:0;bottom:calc(var(--kb) + var(--lip) + var(--stand));display:flex;justify-content:center;align-items:flex-end;transform-origin:50% 100%}
+#game .letter{--i:0;--k:4.56;position:relative;isolation:isolate;flex:none;margin:0 .075em;
+  font:700 min(var(--fh),calc((100*var(--W) - 2*var(--in))/var(--k)))/.74 'Letters','Arial Rounded MT Bold',sans-serif;
+  transform-origin:50% 100%;transition:transform .42s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+#game .letter:first-child:nth-last-child(3),#game .letter:first-child:nth-last-child(3)~.letter{--k:2.99}
+#game .letter:first-child:nth-last-child(4),#game .letter:first-child:nth-last-child(4)~.letter{--k:3.92}
+.letter:nth-child(2){--i:1}.letter:nth-child(3){--i:2}.letter:nth-child(4){--i:3}.letter:nth-child(5){--i:4}
+.letter b{display:block;position:relative;font-weight:700;transform-origin:50% 100%;color:var(--f1);
+  text-shadow:.012em -.012em 0 var(--f0),-.006em .008em 0 var(--f3),-.013em .016em 0 var(--f3),-.02em .024em 0 var(--f3),-.027em .032em 0 var(--f3),-.034em .04em 0 var(--f3),-.041em .048em 0 var(--f3),-.048em .056em 0 var(--f3)}
+.letter{--f0:#FFFBE0;--f1:#FFD63C;--f3:#C2590A}
+/* what has been typed: cheerful, coloured, calm */
+#game .letter{z-index:1}
+#game .letter.is-done{transform:scale(.94)}
+.letter.is-done{--f0:#FFD9C6;--f1:#FF6B52;--f3:#A3203B;--toy:'Letters Coral'}
+.letter.is-done:nth-child(2){--f0:#D9F6FF;--f1:#35AEF3;--f3:#1B539F;--toy:'Letters Sky'}
+.letter.is-done:nth-child(3){--f0:#EBFFC4;--f1:#62C844;--f3:#17704A;--toy:'Letters Leaf'}
+.letter.is-done:nth-child(4){--f0:#FFE3EE;--f1:#FF78A8;--f3:#A02C6C;--toy:'Letters Rose'}
+.letter.is-done:nth-child(5){--f0:#DFFFF0;--f1:#3FCCAC;--f3:#147076;--toy:'Letters Mint'}
+/* what comes later: asleep in the dark */
+#game .letter.is-next{transform:scale(.8);opacity:.58}
+.letter.is-next{--f0:#F4FFFA;--f1:#C3DAD3;--f3:#123A3F;--toy:'Letters Sleep'}
+#game .letter.is-next.is-speaking{opacity:.92}
+#game .letter.is-done.is-speaking{transform:scale(1.1);z-index:2}
+/* the awaited one: big, lit, alive */
+#game .letter.is-now{transform:scale(var(--S));z-index:0}
+
+/* contact shadow under every letter */
+.letter::after{content:"";position:absolute;z-index:-1;left:-14%;right:-6%;bottom:-.115em;height:.15em;background:radial-gradient(ellipse 50% 50%,rgba(58,20,4,.62),rgba(58,20,4,.34) 52%,transparent)}
+/* spotlight: pool on the boards + cone from above. Both hang on the letter itself, so they are always in the right place;
+   the awaited letter lies under its neighbours, so the light never veils them */
+.letter.is-now::after{left:-.2em;right:-.14em;bottom:-.108em;height:.2em;
+  background:radial-gradient(ellipse 34% 34% at 46% 60%,rgba(130,58,6,.72),rgba(130,58,6,.3) 62%,transparent),radial-gradient(ellipse 50% 50%,rgba(255,248,204,1),rgba(255,232,140,.92) 62%,rgba(255,220,112,.7) 92%,rgba(255,220,112,0) 97%)}
+.letter.is-now::before{content:"";position:absolute;z-index:-2;left:-.2em;right:-.14em;bottom:-.108em;height:calc((100*var(--H) - var(--kb) - var(--lip) - var(--stand) + 7*var(--H))/var(--S) + .108em);transform-origin:50% 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.13' stop-color='%23FFF6C8' stop-opacity='0'/%3E%3Cstop offset='.36' stop-color='%23FFF3BC' stop-opacity='.34'/%3E%3Cstop offset='1' stop-color='%23FFE68C' stop-opacity='.44'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.13' stop-color='%23FFFBE0' stop-opacity='0'/%3E%3Cstop offset='.36' stop-color='%23FFF8D2' stop-opacity='.30'/%3E%3Cstop offset='1' stop-color='%23FFEFA6' stop-opacity='.36'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M43 0H57L99 93.5C99 97 77 100 50 100S1 97 1 93.5Z'/%3E%3Cpath fill='url(%23b)' d='M46 0H54L84 93.5C84 96.5 69 99 50 99S16 96.5 16 93.5Z'/%3E%3C/svg%3E") 50% 0/100% 100% no-repeat;
+  animation:swing .55s cubic-bezier(.3,1.35,.5,1) backwards}
+.letter.is-now:first-child::before{animation-delay:.95s}
+@keyframes swing{from{transform:rotate(16deg);opacity:0}}
+/* while an effect is running the awaited letter stands in front of it; when it is over, the spotlight swings in: your turn! */
+#game.is-busy .letter.is-now{z-index:7}
+.is-busy .letter.is-now::before{animation:none;opacity:0}
+
+/* arrival: the letters fold up from the floor like a pop-up book, just behind the opening curtain */
+@keyframes arrive{0%{transform:scale(.7,0)}}
+[data-screen=play] .letter{animation:arrive .5s cubic-bezier(.3,1.7,.5,1) calc(.5s + var(--i)*.1s) backwards}
+/* waiting: a soft hop with squash and stretch, then a short rest */
+@keyframes hop{
+  0%,58%,100%{transform:none}
+  8%{transform:scale(1.07,.92)}
+  24%{transform:translateY(-7.5%) scale(.965,1.045)}
+  36%{transform:translateY(-8.5%) scale(.985,1.02)}
+  50%{transform:scale(1.055,.94)}
+}
+/* speaking: the letter puffs itself up with the sound */
+@keyframes say{
+  0%,100%{transform:none}
+  14%{transform:scale(1.13,.89)}
+  40%{transform:scale(.95,1.09)}
+  64%{transform:scale(1.045,.97)}
+}
+/* a small bow when it is typed */
+@keyframes cheer{0%{transform:scale(1.18,.86)}38%{transform:translateY(-16%) scale(.94,1.08)}70%{transform:scale(1.06,.95)}}
+.letter.is-now b{animation:hop 1.5s cubic-bezier(.35,0,.4,1) .5s infinite}
+.letter.is-speaking b{animation:say .8s cubic-bezier(.35,0,.4,1) infinite}
+#game .letter.is-cheer b{animation:cheer .55s cubic-bezier(.3,.7,.4,1)}
+/* one big jump: the word is ready, or it is being spoken */
+#game .letter.is-hop b{animation:jump .62s cubic-bezier(.35,0,.4,1)}
+@keyframes jump{0%,100%{transform:none}16%{transform:scale(1.12,.84)}44%{transform:translateY(-34%) scale(.94,1.08) rotate(-3deg)}72%{transform:scale(1.1,.88)}86%{transform:translateY(-4%)}}
+/* another key was pressed: a friendly "no, me!" */
+#game .letter.is-no b{animation:nope .45s cubic-bezier(.36,.07,.19,.97)}
+/* the sound itself: arcs leave the letter at its two upper corners, where the smaller neighbours leave room */
+.letter.is-speaking b::before,.letter.is-speaking b::after{content:"";position:absolute;top:-.07em;width:.215em;height:.42em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 156' fill='none' stroke-linecap='round'%3E%3Cg stroke='%236A2A08' stroke-opacity='.34' stroke-width='15' transform='translate(-2.5 4)'%3E%3Cpath d='M14 54q11 24 0 48M36 34q21 44 0 88M59 14q29 64 0 128'/%3E%3C/g%3E%3Cg stroke='%23FFF8D6' stroke-width='12'%3E%3Cpath d='M14 54q11 24 0 48M36 34q21 44 0 88M59 14q29 64 0 128'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;transform-origin:0 50%}
+.letter.is-speaking b::after{left:calc(100% - .012em);transform:rotate(-24deg);animation:waveR .8s cubic-bezier(.2,.6,.4,1) infinite}
+.letter.is-speaking b::before{left:-.032em;transform:rotate(204deg);animation:waveL .8s cubic-bezier(.2,.6,.4,1) infinite}
+@keyframes waveR{0%{transform:rotate(-24deg) scale(.3,.45);opacity:0}24%{opacity:1}64%{transform:rotate(-24deg);opacity:1}100%{transform:rotate(-24deg) scale(1.2,1.12);opacity:0}}
+@keyframes waveL{0%{transform:rotate(204deg) scale(.3,.45);opacity:0}24%{opacity:1}64%{transform:rotate(204deg);opacity:1}100%{transform:rotate(204deg) scale(1.2,1.12);opacity:0}}
+
+/* ------------------------------------------------------------------ keyboard = the front of the stage */
+#keys{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--kb);display:flex;flex-direction:column;align-items:center;gap:var(--kg);padding:var(--kt) 0 0;
+  transition:transform .8s cubic-bezier(.5,0,.2,1),visibility 0s;
+  background:linear-gradient(rgba(38,8,4,.72),rgba(38,8,4,0) 20%),
+    linear-gradient(90deg,rgba(38,8,4,.62),rgba(38,8,4,0) 26%,rgba(38,8,4,0) 78%,rgba(38,8,4,.42)),
+    repeating-linear-gradient(90deg,#5A2114 0,#5A2114 2px,#8A3D25 2px,#8A3D25 5px,#74301D 5px,#6E2C1A 7.2cqw)}
+[data-screen=start] #keys,[data-screen=reveal] #keys{transform:translateY(100%);visibility:hidden;transition:transform .8s cubic-bezier(.5,0,.2,1),visibility 0s .8s}
+#keys .row{display:flex;gap:var(--kg)}
+/* the tray the blocks sit in */
+#keys::before{content:"";position:absolute;left:50%;top:calc(var(--kt)*.36);bottom:calc(var(--kd)*.36);width:calc(10*var(--kw) + 9*var(--kg) + 2*var(--kx)*.62);transform:translateX(-50%);
+  border-radius:calc(var(--kh)*.36);background:linear-gradient(#3C120A,#4B1A0F);box-shadow:inset 0 3px 0 rgba(20,2,0,.45),0 2px 0 rgba(255,190,130,.24)}
+/* carved suns on the wide sides */
+#keys::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='97' fill='%234A180D'/%3E%3Ccircle cx='101' cy='102' r='97' fill='none' stroke='%23B9713F' stroke-width='1.6' opacity='.7'/%3E%3Ccircle cx='100' cy='100' r='92' fill='%235E2415'/%3E%3Cpath fill='%2333100A' opacity='.6' transform='translate(-3 4)' d='M108 52.9L102.6 15.6L102 14.4L101 13.6L99.7 13.4L98.4 13.9L97.6 15L92 52.9L92.2 54.2L92.9 55.2L94 55.8L106.6 55.6L107.6 54.8L108 52.9ZM73.5 31.1L72.1 30.9L70.8 31.4L70 32.6Q68.7 47.2 75.1 60.6L76.2 61.4L77.5 61.5L89.2 56.4L89.7 55.2Q86.8 40.7 73.5 31.1ZM72.4 61.1L42.2 38.5L40.9 38L39.6 38.2L38.5 39L38 40.2L38.2 41.6L61.1 72.4L62.1 73.2L63.3 73.4L64.5 73L73.3 63.9L73.4 62.7L72.4 61.1ZM32.6 70L31.4 70.8L30.9 72.1L31.1 73.5Q40.6 84.8 54.6 89.7L55.8 89.5L56.9 88.7L61.5 76.8L61 75.6Q48.7 67.5 32.6 70ZM52.9 92L15.6 97.4L14.4 98L13.6 99L13.4 100.3L13.9 101.6L15 102.4L52.9 108L54.2 107.8L55.2 107.1L55.8 106L55.6 93.4L54.8 92.4L52.9 92ZM135.6 94.4Q127.3 62.5 94.4 64.4Q62.5 72.7 64.4 105.6Q72.7 137.5 105.6 135.6Q137.5 127.3 135.6 94.4ZM31.1 126.5L30.9 127.9L31.4 129.2L32.6 130Q47.2 131.3 60.6 124.9L61.4 123.8L61.5 122.5L56.4 110.8L55.2 110.3Q40.7 113.2 31.1 126.5ZM61.1 127.6L38.5 157.8L38 159.1L38.2 160.4L39 161.5L40.2 162L41.6 161.8L72.4 138.9L73.2 137.9L73.4 136.7L73 135.5L63.9 126.7L62.7 126.6L61.1 127.6ZM70 167.4L70.8 168.6L72.1 169.1L73.5 168.9Q84.8 159.4 89.7 145.4L89.5 144.2L88.7 143.1L76.8 138.5L75.6 139Q67.5 151.3 70 167.4ZM130 32.6L129.2 31.4L127.9 30.9L126.5 31.1Q115.2 40.6 110.3 54.6L110.5 55.8L111.3 56.9L123.2 61.5L124.4 61Q132.5 48.7 130 32.6ZM138.9 72.4L161.5 42.2L162 40.9L161.8 39.6L161 38.5L159.8 38L158.4 38.2L127.6 61.1L126.8 62.1L126.6 63.3L127 64.5L136.1 73.3L137.3 73.4L138.9 72.4ZM168.9 73.5L169.1 72.1L168.6 70.8L167.4 70Q152.8 68.7 139.4 75.1L138.6 76.2L138.5 77.5L143.6 89.2L144.8 89.7Q159.3 86.8 168.9 73.5ZM147.1 108L184.4 102.6L185.6 102L186.4 101L186.6 99.7L186.1 98.4L185 97.6L147.1 92L145.8 92.2L144.8 92.9L144.2 94L144.4 106.6L145.2 107.6L147.1 108ZM167.4 130L168.6 129.2L169.1 127.9L168.9 126.5Q159.4 115.2 145.4 110.3L144.2 110.5L143.1 111.3L138.5 123.2L139 124.4Q151.3 132.5 167.4 130ZM127.6 138.9L157.8 161.5L159.1 162L160.4 161.8L161.5 161L162 159.8L161.8 158.4L138.9 127.6L137.9 126.8L136.7 126.6L135.5 127L126.7 136.1L126.6 137.3L127.6 138.9ZM126.5 168.9L127.9 169.1L129.2 168.6L130 167.4Q131.3 152.8 124.9 139.4L123.8 138.6L122.5 138.5L110.8 143.6L110.3 144.8L110.4 146.1Q115.6 160.1 126.5 168.9ZM97.4 184.4L98 185.6L99 186.4L100.3 186.6L101.6 186.1L102.4 185L108 147.1L107.8 145.8L107.1 144.8L106 144.2L93.4 144.4L92.4 145.2L92 146.4L97.4 184.4Z'/%3E%3Cpath fill='%23A65B32' d='M107.8 54.2L108 52.9L102.6 15.6L102 14.4L101 13.6L99.7 13.4L98.4 13.9L97.6 15L92 52.9L92.2 54.2L92.9 55.2L94 55.8Q103 59.6 107.8 54.2ZM89.7 54.6Q84.8 40.6 73.5 31.1L72.1 30.9L70.8 31.4L70 32.6Q68.7 47.2 75.1 60.6L76.2 61.4L77.5 61.5Q87.5 61.6 89.7 54.6ZM73.2 62.1L72.4 61.1L42.2 38.5L40.9 38L39.6 38.2L38.5 39L38 40.2L38.2 41.6L61.1 72.4L62.1 73.2L63.3 73.4L64.5 73Q73.5 69.3 73.2 62.1ZM60.6 75.1Q47.2 68.7 32.6 70L31.4 70.8L30.9 72.1L31.1 73.5Q40.6 84.8 54.6 89.7L55.8 89.5L56.9 88.7Q64 81.6 60.6 75.1ZM54.2 92.2L52.9 92L15.6 97.4L14.4 98L13.6 99L13.4 100.3L13.9 101.6L15 102.4L52.9 108L54.2 107.8L55.2 107.1L55.8 106Q59.6 97 54.2 92.2ZM54.6 110.3Q40.6 115.2 31.1 126.5L30.9 127.9L31.4 129.2L32.6 130Q47.2 131.3 60.6 124.9L61.4 123.8L61.5 122.5Q61.6 112.5 54.6 110.3ZM62.1 126.8L61.1 127.6L38.5 157.8L38 159.1L38.2 160.4L39 161.5L40.2 162L41.6 161.8L72.4 138.9L73.2 137.9L73.4 136.7L73 135.5Q69.3 126.5 62.1 126.8ZM75.1 139.4Q68.7 152.8 70 167.4L70.8 168.6L72.1 169.1L73.5 168.9Q84.8 159.4 89.7 145.4L89.5 144.2L88.7 143.1Q81.6 136 75.1 139.4ZM124.9 60.6Q131.3 47.2 130 32.6L129.2 31.4L127.9 30.9L126.5 31.1Q115.2 40.6 110.3 54.6L110.5 55.8L111.3 56.9Q118.4 64 124.9 60.6ZM137.9 73.2L138.9 72.4L161.5 42.2L162 40.9L161.8 39.6L161 38.5L159.8 38L158.4 38.2L127.6 61.1L126.8 62.1L126.6 63.3L127 64.5Q130.7 73.5 137.9 73.2ZM145.4 89.7Q159.4 84.8 168.9 73.5L169.1 72.1L168.6 70.8L167.4 70Q152.8 68.7 139.4 75.1L138.6 76.2L138.5 77.5Q138.4 87.5 145.4 89.7ZM145.8 107.8L147.1 108L184.4 102.6L185.6 102L186.4 101L186.6 99.7L186.1 98.4L185 97.6L147.1 92L145.8 92.2L144.8 92.9L144.2 94Q140.4 103 145.8 107.8ZM139.4 124.9Q152.8 131.3 167.4 130L168.6 129.2L169.1 127.9L168.9 126.5Q159.4 115.2 145.4 110.3L144.2 110.5L143.1 111.3Q136 118.4 139.4 124.9ZM126.8 137.9L127.6 138.9L157.8 161.5L159.1 162L160.4 161.8L161.5 161L162 159.8L161.8 158.4L138.9 127.6L137.9 126.8L136.7 126.6L135.5 127Q126.5 130.7 126.8 137.9ZM110.3 145.4Q115.2 159.4 126.5 168.9L127.9 169.1L129.2 168.6L130 167.4Q131.3 152.8 124.9 139.4L123.8 138.6L122.5 138.5Q112.5 138.4 110.3 145.4ZM92.2 145.8L92 147.1L97.4 184.4L98 185.6L99 186.4L100.3 186.6L101.6 186.1L102.4 185L108 147.1L107.8 145.8L107.1 144.8L106 144.2Q97 140.4 92.2 145.8Z'/%3E%3Cpath fill='%237C3C20' d='M145.9 107.9L146.7 107.8L147.6 106.9L148.8 106.3L150.1 106.4L151.3 107.1L184.3 102.6Q186.6 102.1 186.6 99.8L186.2 99.1L151.1 104L149.8 103.8L148.8 103.2L148.2 102L148.1 92.9L147.6 92.1Q144.6 91.6 144.1 94.6Q140.5 103.4 145.9 107.9ZM138.7 121.9L138.9 122.7L139.7 122.9L140.7 122.6L141.9 122.8L144.6 125.9Q158 134.9 168.6 129.1Q169.6 127.6 168.7 126.1L143.4 120.9L142.7 119.8L142.5 118.5L145.3 111.5L145.2 110.7L144.4 110.4Q138.8 113.8 138.7 121.9ZM128.4 133.9L128.3 134.7Q130.3 137.1 130.1 140.5L157.8 161.4Q164 162.2 160.5 156.5L131.7 134.9L130.6 133.2L129.9 132.8L128.4 133.9ZM149.7 87.2L150.1 86.4L149.6 85.8L147.6 85.2L142.9 74.8L142.3 74.3Q139.7 74.2 138.6 76.3Q138.3 82.6 142.8 88.1Q145.9 91.7 149.7 87.2ZM130.1 59.5Q121.1 65.6 135 72.6Q138.4 74.7 140.3 70.5L140.4 69.6L130.1 59.5ZM112.4 142.6L111.4 147.2Q115.4 162.5 127.1 169.1L129.7 168Q131.1 153.1 114.2 142.1L112.4 142.6ZM114.3 50.7L113.9 50L113.1 50.1Q109.9 52.5 110.6 55.9Q114.7 60.6 121.8 61.3Q125.5 61.9 125.7 57.9L125.4 57.2L114.9 52.4L114.3 50.7ZM92.5 53L92.1 53.7Q92.4 55.3 93.9 55.8Q101.2 58.2 107.2 55.2L107.9 52.6L107.4 51.9L97.4 51.6L96.5 50.8L96 49.6L101 14.3L100.7 13.6Q98.6 13 97.6 15L92.7 48.2L93.7 50.5L93.5 51.8L92.5 53ZM92 147L97.4 184.3Q101.1 189.2 102.8 182.9L101.6 181L96.3 144.8L95.7 144.1Q92.2 143.7 92 147ZM74.2 31.9L73.6 31.2Q70.6 30.2 69.9 33.3L73.8 54.9L77.1 58L77.4 59.3L77.2 61.1L78 61.4Q85.2 60.7 89.4 55.9L89.5 55.1L88.9 54.7L80.9 57.5L79.6 57L78.8 56L74.2 31.9ZM74.4 164.1L73.9 162.8L78.1 139.4L77.8 138.7L77 138.5Q64.2 148 70.3 168Q73.8 170.6 75.9 166.1L75.9 165.3L74.4 164.1ZM38.2 41.6L59 69.6Q62.6 69.6 65.2 71.7L66 71.6L67 70.7L67.2 69.9L65.1 68.4L43.7 39.7Q38.7 35.9 38.2 41.6ZM61.5 122.7L61.1 122L36.6 126L35.4 125.2L35 124.4L34.3 124Q28.4 126.9 33.1 130.1Q54.7 135.5 61.5 122.7ZM52.2 88.5L56.8 88.1L57.9 86.4L57.8 85.6Q47.6 73.7 34 69.9L31.4 70.9Q30.4 84.6 52.2 88.5ZM15 102.4L52.9 108Q56.1 107.9 55.9 104.5L55.4 103.8L19.7 98.6L17.8 97.5Q11.3 97.6 15 102.4ZM42 155.6L41.6 154.8L40.8 154.9Q36.7 157.9 38.9 161.4Q42.3 163.1 44.9 159.4L45.2 158.6L44.7 158L43.6 157.8L42.6 157L42 155.6Z'/%3E%3Cpath fill='%23DE9A60' d='M144.6 93.1L145.7 93.6L183 99L184.2 99.5L185 100.6L185.2 101.6L186 101.6L186.6 100.4L186.4 99.1L185.6 98L184.4 97.4L147.1 92L145.8 92.2L144.6 93.1ZM143.1 111.4Q157 117.1 167.5 128.1L167.7 129.2L168.5 129.2L169.1 127.9L168.9 126.5Q159.6 115.2 145.5 110.3L144.2 110.5L143.1 111.4ZM139 75.6L166 71.6L167.2 72.4L168.1 74.4L168.9 73.6L169.1 72.2L168.6 70.9L167.5 70Q151.6 67.7 139 75.6ZM134.7 127.7L135.3 128.2L136.5 128.4L137.5 129.2L160.1 159.4L161 161.4L161.8 160.4L162 159.1L161.5 157.9L138.9 127.7L138 126.9L136.7 126.6L135.5 127L134.7 127.7ZM160.6 42.3L161.5 42.2L162 41L161.8 39.6L161 38.6L159.8 38L158.5 38.2L157.1 39.1L157.7 39.6L159 39.8L160.1 40.6L160.6 42.3ZM111 143.5L121.7 140.1L123 140.6L123.8 141.6L128.9 168.4L129.6 168.1L130.1 166.8L124.9 139.5L123.8 138.7L122.5 138.5L111 143.5ZM124.1 60.4L125.2 60.1L130 32.6L129.2 31.5L127.9 30.9L126.5 31.1L125.5 31.9L127.8 33L128.6 34.2Q130 47.4 124.1 60.4ZM92.5 145.2L93.2 145.7L105.2 146L106.1 146.8L106.6 148L101.2 185.5L102 185.6L102.6 184.4L108 147.1L107.8 145.8L107.2 144.8L106.1 144.2L93.4 144.4L92.5 145.2ZM97.9 14.5L100.2 15.5L101 16.6L106.6 54.5L106.9 55.3L107.5 54.8L108 53.6L102.6 15.7L102.1 14.4L101 13.6L99.7 13.4L98.5 13.9L97.9 14.5ZM75.1 139.6L87.7 145.2L88.4 147.2L89.2 146.7L89.7 145.5L89.5 144.2L88.7 143.2L76.9 138.5L75.7 138.9L75.1 139.6ZM70.3 32L72.7 33.1L88.3 56.1L89.1 56.4L89.7 55.3L89.6 54L73.6 31.1L72.2 30.9L70.9 31.4L70.3 32ZM38.5 39.1L40.7 40.1L70.9 62.7L71.7 63.7L72 64.8L73 64.5L73.4 63.3L73.2 62.1L72.4 61.1L42.2 38.5L41 38L39.6 38.2L38.5 39.1ZM61.1 127.7L63.1 128.6Q70.1 132 72 138.5L72.8 138.5L73.3 137.4L73.3 136.1L64 126.7L62.7 126.6L61.1 127.7ZM52.4 111.4L53.1 111.9L54.4 112.1L55.5 112.9L60.1 124.5L61 124.4L61.5 123.2L56.4 110.9L55.3 110.3L54 110.4L52.4 111.4ZM31.4 71L59.2 76.7L59.9 77.8L60 79.9L61.3 78.2L61.5 76.9L61.1 75.7L60.1 74.8L32.6 70L31.4 71ZM13.9 98.5L51.5 93.6L52.8 93.8L53.8 94.5L54.4 95.6L54.5 107L55.6 106.7L55.6 93.4L54.8 92.5L53.6 92L15.7 97.4L13.9 98.5Z'/%3E%3Cpath fill='%23B96C3D' d='M136 100Q132.8 67.2 100 64Q67.2 67.2 64 100Q67.2 132.8 100 136Q132.8 132.8 136 100Z'/%3E%3Cpath fill='%238A4526' d='M76.3 75L76.2 74.2L75.4 73.9Q63.6 85.1 64 101.4Q64.9 117 76.6 127.4Q88.7 137.3 104.2 135.8Q119.6 133.8 128.5 121.5L127.9 120.9Q104.7 132.9 84.6 116.4Q67.1 98.4 76.3 75Z'/%3E%3Cpath fill='%23EDB077' d='M77 72.3L78 72.5Q100.5 59.3 121.4 75Q140.2 93.1 130.8 117.3L132.1 116.3Q143.1 90.6 122.3 71.7Q99.4 56.1 77 72.3Z'/%3E%3C/svg%3E") calc(50% - (5*var(--kw) + 4.5*var(--kg) + var(--kb)*.62)) 50%/calc(var(--kb)*.74) auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='97' fill='%234A180D'/%3E%3Ccircle cx='101' cy='102' r='97' fill='none' stroke='%23B9713F' stroke-width='1.6' opacity='.7'/%3E%3Ccircle cx='100' cy='100' r='92' fill='%235E2415'/%3E%3Cpath fill='%2333100A' opacity='.6' transform='translate(-3 4)' d='M108 52.9L102.6 15.6L102 14.4L101 13.6L99.7 13.4L98.4 13.9L97.6 15L92 52.9L92.2 54.2L92.9 55.2L94 55.8L106.6 55.6L107.6 54.8L108 52.9ZM73.5 31.1L72.1 30.9L70.8 31.4L70 32.6Q68.7 47.2 75.1 60.6L76.2 61.4L77.5 61.5L89.2 56.4L89.7 55.2Q86.8 40.7 73.5 31.1ZM72.4 61.1L42.2 38.5L40.9 38L39.6 38.2L38.5 39L38 40.2L38.2 41.6L61.1 72.4L62.1 73.2L63.3 73.4L64.5 73L73.3 63.9L73.4 62.7L72.4 61.1ZM32.6 70L31.4 70.8L30.9 72.1L31.1 73.5Q40.6 84.8 54.6 89.7L55.8 89.5L56.9 88.7L61.5 76.8L61 75.6Q48.7 67.5 32.6 70ZM52.9 92L15.6 97.4L14.4 98L13.6 99L13.4 100.3L13.9 101.6L15 102.4L52.9 108L54.2 107.8L55.2 107.1L55.8 106L55.6 93.4L54.8 92.4L52.9 92ZM135.6 94.4Q127.3 62.5 94.4 64.4Q62.5 72.7 64.4 105.6Q72.7 137.5 105.6 135.6Q137.5 127.3 135.6 94.4ZM31.1 126.5L30.9 127.9L31.4 129.2L32.6 130Q47.2 131.3 60.6 124.9L61.4 123.8L61.5 122.5L56.4 110.8L55.2 110.3Q40.7 113.2 31.1 126.5ZM61.1 127.6L38.5 157.8L38 159.1L38.2 160.4L39 161.5L40.2 162L41.6 161.8L72.4 138.9L73.2 137.9L73.4 136.7L73 135.5L63.9 126.7L62.7 126.6L61.1 127.6ZM70 167.4L70.8 168.6L72.1 169.1L73.5 168.9Q84.8 159.4 89.7 145.4L89.5 144.2L88.7 143.1L76.8 138.5L75.6 139Q67.5 151.3 70 167.4ZM130 32.6L129.2 31.4L127.9 30.9L126.5 31.1Q115.2 40.6 110.3 54.6L110.5 55.8L111.3 56.9L123.2 61.5L124.4 61Q132.5 48.7 130 32.6ZM138.9 72.4L161.5 42.2L162 40.9L161.8 39.6L161 38.5L159.8 38L158.4 38.2L127.6 61.1L126.8 62.1L126.6 63.3L127 64.5L136.1 73.3L137.3 73.4L138.9 72.4ZM168.9 73.5L169.1 72.1L168.6 70.8L167.4 70Q152.8 68.7 139.4 75.1L138.6 76.2L138.5 77.5L143.6 89.2L144.8 89.7Q159.3 86.8 168.9 73.5ZM147.1 108L184.4 102.6L185.6 102L186.4 101L186.6 99.7L186.1 98.4L185 97.6L147.1 92L145.8 92.2L144.8 92.9L144.2 94L144.4 106.6L145.2 107.6L147.1 108ZM167.4 130L168.6 129.2L169.1 127.9L168.9 126.5Q159.4 115.2 145.4 110.3L144.2 110.5L143.1 111.3L138.5 123.2L139 124.4Q151.3 132.5 167.4 130ZM127.6 138.9L157.8 161.5L159.1 162L160.4 161.8L161.5 161L162 159.8L161.8 158.4L138.9 127.6L137.9 126.8L136.7 126.6L135.5 127L126.7 136.1L126.6 137.3L127.6 138.9ZM126.5 168.9L127.9 169.1L129.2 168.6L130 167.4Q131.3 152.8 124.9 139.4L123.8 138.6L122.5 138.5L110.8 143.6L110.3 144.8L110.4 146.1Q115.6 160.1 126.5 168.9ZM97.4 184.4L98 185.6L99 186.4L100.3 186.6L101.6 186.1L102.4 185L108 147.1L107.8 145.8L107.1 144.8L106 144.2L93.4 144.4L92.4 145.2L92 146.4L97.4 184.4Z'/%3E%3Cpath fill='%23A65B32' d='M107.8 54.2L108 52.9L102.6 15.6L102 14.4L101 13.6L99.7 13.4L98.4 13.9L97.6 15L92 52.9L92.2 54.2L92.9 55.2L94 55.8Q103 59.6 107.8 54.2ZM89.7 54.6Q84.8 40.6 73.5 31.1L72.1 30.9L70.8 31.4L70 32.6Q68.7 47.2 75.1 60.6L76.2 61.4L77.5 61.5Q87.5 61.6 89.7 54.6ZM73.2 62.1L72.4 61.1L42.2 38.5L40.9 38L39.6 38.2L38.5 39L38 40.2L38.2 41.6L61.1 72.4L62.1 73.2L63.3 73.4L64.5 73Q73.5 69.3 73.2 62.1ZM60.6 75.1Q47.2 68.7 32.6 70L31.4 70.8L30.9 72.1L31.1 73.5Q40.6 84.8 54.6 89.7L55.8 89.5L56.9 88.7Q64 81.6 60.6 75.1ZM54.2 92.2L52.9 92L15.6 97.4L14.4 98L13.6 99L13.4 100.3L13.9 101.6L15 102.4L52.9 108L54.2 107.8L55.2 107.1L55.8 106Q59.6 97 54.2 92.2ZM54.6 110.3Q40.6 115.2 31.1 126.5L30.9 127.9L31.4 129.2L32.6 130Q47.2 131.3 60.6 124.9L61.4 123.8L61.5 122.5Q61.6 112.5 54.6 110.3ZM62.1 126.8L61.1 127.6L38.5 157.8L38 159.1L38.2 160.4L39 161.5L40.2 162L41.6 161.8L72.4 138.9L73.2 137.9L73.4 136.7L73 135.5Q69.3 126.5 62.1 126.8ZM75.1 139.4Q68.7 152.8 70 167.4L70.8 168.6L72.1 169.1L73.5 168.9Q84.8 159.4 89.7 145.4L89.5 144.2L88.7 143.1Q81.6 136 75.1 139.4ZM124.9 60.6Q131.3 47.2 130 32.6L129.2 31.4L127.9 30.9L126.5 31.1Q115.2 40.6 110.3 54.6L110.5 55.8L111.3 56.9Q118.4 64 124.9 60.6ZM137.9 73.2L138.9 72.4L161.5 42.2L162 40.9L161.8 39.6L161 38.5L159.8 38L158.4 38.2L127.6 61.1L126.8 62.1L126.6 63.3L127 64.5Q130.7 73.5 137.9 73.2ZM145.4 89.7Q159.4 84.8 168.9 73.5L169.1 72.1L168.6 70.8L167.4 70Q152.8 68.7 139.4 75.1L138.6 76.2L138.5 77.5Q138.4 87.5 145.4 89.7ZM145.8 107.8L147.1 108L184.4 102.6L185.6 102L186.4 101L186.6 99.7L186.1 98.4L185 97.6L147.1 92L145.8 92.2L144.8 92.9L144.2 94Q140.4 103 145.8 107.8ZM139.4 124.9Q152.8 131.3 167.4 130L168.6 129.2L169.1 127.9L168.9 126.5Q159.4 115.2 145.4 110.3L144.2 110.5L143.1 111.3Q136 118.4 139.4 124.9ZM126.8 137.9L127.6 138.9L157.8 161.5L159.1 162L160.4 161.8L161.5 161L162 159.8L161.8 158.4L138.9 127.6L137.9 126.8L136.7 126.6L135.5 127Q126.5 130.7 126.8 137.9ZM110.3 145.4Q115.2 159.4 126.5 168.9L127.9 169.1L129.2 168.6L130 167.4Q131.3 152.8 124.9 139.4L123.8 138.6L122.5 138.5Q112.5 138.4 110.3 145.4ZM92.2 145.8L92 147.1L97.4 184.4L98 185.6L99 186.4L100.3 186.6L101.6 186.1L102.4 185L108 147.1L107.8 145.8L107.1 144.8L106 144.2Q97 140.4 92.2 145.8Z'/%3E%3Cpath fill='%237C3C20' d='M145.9 107.9L146.7 107.8L147.6 106.9L148.8 106.3L150.1 106.4L151.3 107.1L184.3 102.6Q186.6 102.1 186.6 99.8L186.2 99.1L151.1 104L149.8 103.8L148.8 103.2L148.2 102L148.1 92.9L147.6 92.1Q144.6 91.6 144.1 94.6Q140.5 103.4 145.9 107.9ZM138.7 121.9L138.9 122.7L139.7 122.9L140.7 122.6L141.9 122.8L144.6 125.9Q158 134.9 168.6 129.1Q169.6 127.6 168.7 126.1L143.4 120.9L142.7 119.8L142.5 118.5L145.3 111.5L145.2 110.7L144.4 110.4Q138.8 113.8 138.7 121.9ZM128.4 133.9L128.3 134.7Q130.3 137.1 130.1 140.5L157.8 161.4Q164 162.2 160.5 156.5L131.7 134.9L130.6 133.2L129.9 132.8L128.4 133.9ZM149.7 87.2L150.1 86.4L149.6 85.8L147.6 85.2L142.9 74.8L142.3 74.3Q139.7 74.2 138.6 76.3Q138.3 82.6 142.8 88.1Q145.9 91.7 149.7 87.2ZM130.1 59.5Q121.1 65.6 135 72.6Q138.4 74.7 140.3 70.5L140.4 69.6L130.1 59.5ZM112.4 142.6L111.4 147.2Q115.4 162.5 127.1 169.1L129.7 168Q131.1 153.1 114.2 142.1L112.4 142.6ZM114.3 50.7L113.9 50L113.1 50.1Q109.9 52.5 110.6 55.9Q114.7 60.6 121.8 61.3Q125.5 61.9 125.7 57.9L125.4 57.2L114.9 52.4L114.3 50.7ZM92.5 53L92.1 53.7Q92.4 55.3 93.9 55.8Q101.2 58.2 107.2 55.2L107.9 52.6L107.4 51.9L97.4 51.6L96.5 50.8L96 49.6L101 14.3L100.7 13.6Q98.6 13 97.6 15L92.7 48.2L93.7 50.5L93.5 51.8L92.5 53ZM92 147L97.4 184.3Q101.1 189.2 102.8 182.9L101.6 181L96.3 144.8L95.7 144.1Q92.2 143.7 92 147ZM74.2 31.9L73.6 31.2Q70.6 30.2 69.9 33.3L73.8 54.9L77.1 58L77.4 59.3L77.2 61.1L78 61.4Q85.2 60.7 89.4 55.9L89.5 55.1L88.9 54.7L80.9 57.5L79.6 57L78.8 56L74.2 31.9ZM74.4 164.1L73.9 162.8L78.1 139.4L77.8 138.7L77 138.5Q64.2 148 70.3 168Q73.8 170.6 75.9 166.1L75.9 165.3L74.4 164.1ZM38.2 41.6L59 69.6Q62.6 69.6 65.2 71.7L66 71.6L67 70.7L67.2 69.9L65.1 68.4L43.7 39.7Q38.7 35.9 38.2 41.6ZM61.5 122.7L61.1 122L36.6 126L35.4 125.2L35 124.4L34.3 124Q28.4 126.9 33.1 130.1Q54.7 135.5 61.5 122.7ZM52.2 88.5L56.8 88.1L57.9 86.4L57.8 85.6Q47.6 73.7 34 69.9L31.4 70.9Q30.4 84.6 52.2 88.5ZM15 102.4L52.9 108Q56.1 107.9 55.9 104.5L55.4 103.8L19.7 98.6L17.8 97.5Q11.3 97.6 15 102.4ZM42 155.6L41.6 154.8L40.8 154.9Q36.7 157.9 38.9 161.4Q42.3 163.1 44.9 159.4L45.2 158.6L44.7 158L43.6 157.8L42.6 157L42 155.6Z'/%3E%3Cpath fill='%23DE9A60' d='M144.6 93.1L145.7 93.6L183 99L184.2 99.5L185 100.6L185.2 101.6L186 101.6L186.6 100.4L186.4 99.1L185.6 98L184.4 97.4L147.1 92L145.8 92.2L144.6 93.1ZM143.1 111.4Q157 117.1 167.5 128.1L167.7 129.2L168.5 129.2L169.1 127.9L168.9 126.5Q159.6 115.2 145.5 110.3L144.2 110.5L143.1 111.4ZM139 75.6L166 71.6L167.2 72.4L168.1 74.4L168.9 73.6L169.1 72.2L168.6 70.9L167.5 70Q151.6 67.7 139 75.6ZM134.7 127.7L135.3 128.2L136.5 128.4L137.5 129.2L160.1 159.4L161 161.4L161.8 160.4L162 159.1L161.5 157.9L138.9 127.7L138 126.9L136.7 126.6L135.5 127L134.7 127.7ZM160.6 42.3L161.5 42.2L162 41L161.8 39.6L161 38.6L159.8 38L158.5 38.2L157.1 39.1L157.7 39.6L159 39.8L160.1 40.6L160.6 42.3ZM111 143.5L121.7 140.1L123 140.6L123.8 141.6L128.9 168.4L129.6 168.1L130.1 166.8L124.9 139.5L123.8 138.7L122.5 138.5L111 143.5ZM124.1 60.4L125.2 60.1L130 32.6L129.2 31.5L127.9 30.9L126.5 31.1L125.5 31.9L127.8 33L128.6 34.2Q130 47.4 124.1 60.4ZM92.5 145.2L93.2 145.7L105.2 146L106.1 146.8L106.6 148L101.2 185.5L102 185.6L102.6 184.4L108 147.1L107.8 145.8L107.2 144.8L106.1 144.2L93.4 144.4L92.5 145.2ZM97.9 14.5L100.2 15.5L101 16.6L106.6 54.5L106.9 55.3L107.5 54.8L108 53.6L102.6 15.7L102.1 14.4L101 13.6L99.7 13.4L98.5 13.9L97.9 14.5ZM75.1 139.6L87.7 145.2L88.4 147.2L89.2 146.7L89.7 145.5L89.5 144.2L88.7 143.2L76.9 138.5L75.7 138.9L75.1 139.6ZM70.3 32L72.7 33.1L88.3 56.1L89.1 56.4L89.7 55.3L89.6 54L73.6 31.1L72.2 30.9L70.9 31.4L70.3 32ZM38.5 39.1L40.7 40.1L70.9 62.7L71.7 63.7L72 64.8L73 64.5L73.4 63.3L73.2 62.1L72.4 61.1L42.2 38.5L41 38L39.6 38.2L38.5 39.1ZM61.1 127.7L63.1 128.6Q70.1 132 72 138.5L72.8 138.5L73.3 137.4L73.3 136.1L64 126.7L62.7 126.6L61.1 127.7ZM52.4 111.4L53.1 111.9L54.4 112.1L55.5 112.9L60.1 124.5L61 124.4L61.5 123.2L56.4 110.9L55.3 110.3L54 110.4L52.4 111.4ZM31.4 71L59.2 76.7L59.9 77.8L60 79.9L61.3 78.2L61.5 76.9L61.1 75.7L60.1 74.8L32.6 70L31.4 71ZM13.9 98.5L51.5 93.6L52.8 93.8L53.8 94.5L54.4 95.6L54.5 107L55.6 106.7L55.6 93.4L54.8 92.5L53.6 92L15.7 97.4L13.9 98.5Z'/%3E%3Cpath fill='%23B96C3D' d='M136 100Q132.8 67.2 100 64Q67.2 67.2 64 100Q67.2 132.8 100 136Q132.8 132.8 136 100Z'/%3E%3Cpath fill='%238A4526' d='M76.3 75L76.2 74.2L75.4 73.9Q63.6 85.1 64 101.4Q64.9 117 76.6 127.4Q88.7 137.3 104.2 135.8Q119.6 133.8 128.5 121.5L127.9 120.9Q104.7 132.9 84.6 116.4Q67.1 98.4 76.3 75Z'/%3E%3Cpath fill='%23EDB077' d='M77 72.3L78 72.5Q100.5 59.3 121.4 75Q140.2 93.1 130.8 117.3L132.1 116.3Q143.1 90.6 122.3 71.7Q99.4 56.1 77 72.3Z'/%3E%3C/svg%3E") calc(50% + (5*var(--kw) + 4.5*var(--kg) + var(--kb)*.62)) 50%/calc(var(--kb)*.74) auto no-repeat}
+#game .key{position:relative;z-index:1;flex:none;width:var(--kw);height:var(--kh);border-radius:calc(var(--kh)*.25);
+  font:700 min(calc(var(--kw)*.86),calc(var(--kh)*.65))/1 'Letters','Arial Rounded MT Bold',sans-serif;color:#FFE6C2;
+  background:linear-gradient(205deg,#B8683C 0,#A05430 38%,#8E4727 100%);
+  box-shadow:inset -1px 2px 0 #DB9462,inset 1px -2px 0 rgba(70,22,8,.35),-1px 4px 0 #54200F,-2px 7px 4px rgba(20,3,0,.5);
+  text-shadow:-1px 2px 0 rgba(70,22,8,.75);transition:transform .16s}
+#game .key.is-down{transform:translateY(4px);box-shadow:inset -1px 1px 0 #DB9462,inset 1px -1px 0 rgba(70,22,8,.35),0 1px 0 #54200F;transition:none}
+/* the awaited key wears the colours of the awaited letter */
+#game .key.is-target{z-index:2;color:#8A3300;text-shadow:-1px 0 0 rgba(255,255,255,.0),.02em -.02em 0 rgba(255,250,214,.9);
+  background:radial-gradient(ellipse 90% 80% at 74% 12%,#FFF9CF 0,rgba(255,249,207,0) 62%),linear-gradient(200deg,#FFE978 0,#FFD02B 48%,#FFA51F 100%);
+  box-shadow:inset -1px 2px 0 #FFFDEB,-1px 5px 0 #C65D08,-2px 9px 5px rgba(20,3,0,.55);
+  animation:press 1.5s cubic-bezier(.35,0,.4,1) .5s infinite}
+#game .key.is-target.is-down{animation:none;box-shadow:inset -1px 1px 0 #FFFDEB,0 1px 0 #C65D08}
+#game .key.is-target::before{content:"";position:absolute;z-index:-1;inset:-52% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,140,1) 40%,rgba(255,208,84,.5) 66%,rgba(255,196,64,.14) 84%,transparent);animation:glow 1.5s ease-in-out .5s infinite}
+@keyframes press{0%,58%,100%{transform:scale(1.1)}22%{transform:translateY(-7%) scale(1.2)}44%{transform:translateY(5%) scale(1.07)}}
+@keyframes glow{0%,58%,100%{opacity:.62;transform:scale(.92)}24%{opacity:1;transform:scale(1.12)}}
+/* strong hint: the key turns white-hot and a hand taps on it */
+#game .key.is-hint{z-index:4}
+#game .key.is-hint.is-target{background:radial-gradient(ellipse 90% 90% at 60% 20%,#FFFFFF 30%,rgba(255,255,255,0)),linear-gradient(#FFF6C6,#FFE27A)}
+#game .key.is-hint::after{--hs:max(calc(var(--kh)*1.95),84px);content:"";position:absolute;z-index:5;left:50%;top:64%;width:var(--hs);height:var(--hs);margin-left:calc(var(--hs)*-.383);
+  background:url(../img/hand.webp) center/100% 100% no-repeat,radial-gradient(ellipse 17% 34% at 35% 33%,rgba(74,18,0,.75) 40%,transparent),radial-gradient(ellipse 46% 40% at 50% 66%,rgba(74,18,0,.8) 60%,transparent);
+  transform-origin:38% 6%;animation:tap 1s cubic-bezier(.4,0,.4,1) infinite;pointer-events:none}
+#game .row:last-child .key.is-hint::after{top:56%;animation-name:tapside}
+@media (max-aspect-ratio:1/1){#game .key.is-hint:is([data-key=O],[data-key=P],[data-key=L])::after{animation-name:tapleft}}
+@keyframes tap{0%,100%{transform:translate(7%,24%) rotate(-10deg) scale(1)}38%,56%{transform:translate(0,0) rotate(-10deg) scale(.95)}}
+@keyframes tapleft{0%,100%{transform:translate(-7%,24%) rotate(20deg) scale(-1,1)}38%,56%{transform:translate(0,0) rotate(20deg) scale(-.95,.95)}}
+@keyframes tapside{0%,100%{transform:translate(30%,-5%) rotate(-72deg) scale(1)}38%,56%{transform:translate(8%,-3%) rotate(-72deg) scale(.95)}}
+/* not this one: a small head-shake */
+#game .key.is-wrong{background:linear-gradient(205deg,#8C6A5A,#6F5043);color:#D9C3AE;animation:nope .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes nope{0%,100%{transform:none}18%{transform:translateX(-11%)}38%{transform:translateX(10%)}58%{transform:translateX(-7%)}78%{transform:translateX(4%)}}
+
+/* ------------------------------------------------------------------ start */
+#start{z-index:2;transition:opacity .3s,visibility 0s}
+#game:not([data-screen=start]) #start{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+[data-screen=start] #show{visibility:hidden}
+#game #play{position:absolute;left:50%;top:var(--py);width:var(--pd);height:var(--pd);margin:calc(var(--pd)*-.5) 0 0 calc(var(--pd)*-.5);border-radius:50%;animation:invite 1.7s cubic-bezier(.4,0,.4,1) infinite}
+#play svg,#next svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes invite{0%,60%,100%{transform:none}16%{transform:scale(1.03,.96)}34%{transform:translateY(-3.5%) scale(1.05)}48%{transform:scale(1.03,.975)}}
+#levels{position:absolute;left:0;right:0;bottom:calc(var(--lip) + 5.6*var(--H));display:flex;justify-content:center;gap:clamp(12px,calc(3.6*var(--M)),42px)}
+#game #levels button{--b:clamp(14px,calc(3.9*var(--M)),42px);position:relative;display:flex;align-items:center;justify-content:center;gap:calc(var(--b)*.2);
+  min-width:clamp(88px,calc(20*var(--M)),220px);height:clamp(50px,calc(11.6*var(--M)),124px);padding:0 calc(var(--b)*.6);border-radius:calc(var(--b)*.9);
+  background:linear-gradient(200deg,#B8683C,#96492A 60%,#843D22);box-shadow:inset -1px 2px 0 #DB9462,-2px 6px 0 #54200F,-4px 11px 7px rgba(30,4,0,.42);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#levels i{display:block;width:var(--b);height:var(--b);border-radius:26%;background:linear-gradient(205deg,#E2AB7C,#C98A58);box-shadow:inset -1px 1.500px 0 #F6CFA6,-1px 3px 0 #6A2E14}
+#game #levels [aria-checked=true]{transform:translateY(-9%) scale(1.09);background:radial-gradient(ellipse 80% 90% at 74% 8%,#FFFBDD,rgba(255,251,221,0) 66%),linear-gradient(200deg,#FFE978,#FFD02B 52%,#FFAA22);box-shadow:inset -1px 2px 0 #FFFDEB,-2px 7px 0 #C65D08,-5px 14px 8px rgba(30,4,0,.45)}
+[aria-checked=true] i:nth-child(5n+1){background:linear-gradient(205deg,#FF9A80,#EE4F58)!important;box-shadow:inset -1px 1.500px 0 #FFD2C0,-1px 3px 0 #97203A!important}
+[aria-checked=true] i:nth-child(5n+2){background:linear-gradient(205deg,#74D0FF,#3B8FE6)!important;box-shadow:inset -1px 1.500px 0 #D4F4FF,-1px 3px 0 #1A4E98!important}
+[aria-checked=true] i:nth-child(5n+3){background:linear-gradient(205deg,#9BE36C,#3DB25E)!important;box-shadow:inset -1px 1.500px 0 #E9FFC6,-1px 3px 0 #15694A!important}
+[aria-checked=true] i:nth-child(5n+4){background:linear-gradient(205deg,#FFA2C4,#E85A9C)!important;box-shadow:inset -1px 1.500px 0 #FFE3EE,-1px 3px 0 #97296A!important}
+[aria-checked=true] i:nth-child(5n+5){background:linear-gradient(205deg,#74E4C8,#27ABA0)!important;box-shadow:inset -1px 1.500px 0 #DFFFF2,-1px 3px 0 #126A6E!important}
+
+#game #play:active,#game #next:active{animation:none;transform:scale(.93)}
+#game #levels button:active{transform:scale(.95)}
+@media (hover:hover){#game #levels [aria-checked=false]:hover{transform:translateY(-5%) scale(1.03)}#game .key:not(.is-target):not(.is-down):hover{transform:translateY(-4%)}}
+
+/* ------------------------------------------------------------------ reveal */
+#picture{position:absolute;left:50%;bottom:var(--pb);width:var(--pic);height:var(--pic);margin-left:calc(var(--pic)*-.5);isolation:isolate;display:none}
+[data-screen=reveal] #picture{display:block}
+#picture span{position:absolute;display:block}
+#picture img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 96%;-webkit-user-drag:none}
+/* the big one: 10 ways to arrive x 8 ways to dance. The frame dances, the picture inside arrives: so both run without the processor */
+#picture .main{inset:0;transform-origin:50% 96%;animation:var(--dance) var(--beat,2.4s) ease-in-out var(--time,1s) infinite}
+#picture .main img{animation:var(--in) var(--time,1s) cubic-bezier(.3,.7,.4,1) backwards}
+#picture::after{content:"";position:absolute;z-index:-1;left:6%;right:6%;bottom:-4%;height:12%;background:radial-gradient(ellipse 50% 50%,rgba(96,36,4,.6),rgba(96,36,4,.3) 55%,transparent)}
+#picture[data-enter=drop]{--in:in-drop;--time:1s}
+#picture[data-enter=zoom]{--in:in-zoom;--time:.9s}
+#picture[data-enter=spin]{--in:in-spin;--time:1s}
+#picture[data-enter=roll]{--in:in-roll;--time:1.2s}
+#picture[data-enter=peek]{--in:in-peek;--time:1.7s}
+#picture[data-enter=swing]{--in:in-swing;--time:1.6s}
+#picture[data-enter=flip]{--in:in-flip;--time:1.1s}
+#picture[data-enter=bounce]{--in:in-bounce;--time:1.5s}
+#picture[data-enter=fly]{--in:in-fly;--time:1.3s}
+#picture[data-enter=unfold]{--in:in-unfold;--time:1s}
+@keyframes in-drop{0%{transform:translateY(-170%) scale(.9,1.15);animation-timing-function:cubic-bezier(.5,0,.9,.6)}42%{transform:scale(1.22,.74);animation-timing-function:cubic-bezier(.2,.6,.5,1)}62%{transform:translateY(-15%) scale(.94,1.08);animation-timing-function:cubic-bezier(.5,0,.8,.6)}80%{transform:scale(1.08,.92)}100%{transform:none}}
+@keyframes in-zoom{0%{transform:translateY(46%) scale(.05);opacity:0}12%{opacity:1}45%{transform:translateY(-12%) scale(.94,1.14)}64%{transform:scale(1.13,.88)}82%{transform:translateY(-3%) scale(.98,1.03)}100%{transform:none}}
+@keyframes in-spin{0%{transform:translateY(-6%) rotate(-760deg) scale(0)}70%{transform:translateY(-6%) rotate(22deg) scale(1.12)}86%{transform:rotate(-9deg) scale(.98)}100%{transform:none}}
+@keyframes in-roll{0%{transform:translate(-230%,-46%) rotate(-720deg) translateY(46%)}72%{transform:translate(8%,-46%) rotate(24deg) translateY(46%)}88%{transform:translate(-2%,-46%) rotate(-9deg) translateY(46%)}100%{transform:translateY(-46%) translateY(46%)}}
+@keyframes in-peek{0%{transform:translateX(190%) rotate(0)}16%,24%{transform:translateX(104%) rotate(-16deg)}30%,38%{transform:translateX(128%) rotate(-8deg)}46%,54%{transform:translateX(88%) rotate(-20deg)}76%{transform:translate(0,-24%) scale(.92,1.1)}88%{transform:scale(1.14,.86)}100%{transform:none}}
+@keyframes in-swing{0%{transform:translateY(-210%) rotate(78deg) translateY(210%)}30%{transform:translateY(-210%) rotate(-17deg) translateY(210%)}52%{transform:translateY(-210%) rotate(9deg) translateY(210%)}72%{transform:translateY(-210%) rotate(-4deg) translateY(210%)}100%{transform:translateY(-210%) rotate(0) translateY(210%)}}
+@keyframes in-flip{0%{transform:perspective(900px) rotateY(-1000deg) scale(0)}72%{transform:perspective(900px) rotateY(24deg) scale(1.12)}100%{transform:perspective(900px) rotateY(0) scale(1)}}
+@keyframes in-bounce{0%{transform:translate(-210%,-60%) rotate(-30deg)}20%{transform:translate(-140%,0) scale(1.15,.8)}36%{transform:translate(-90%,-62%) rotate(-12deg) scale(.95,1.08)}52%{transform:translate(-46%,0) scale(1.15,.82)}68%{transform:translate(-14%,-46%) rotate(-5deg) scale(.95,1.08)}84%{transform:scale(1.18,.8)}94%{transform:translateY(-7%)}100%{transform:none}}
+@keyframes in-fly{0%{transform:translate(150%,-190%) rotate(60deg) scale(.08)}34%{transform:translate(-46%,-120%) rotate(-34deg) scale(.42)}66%{transform:translate(20%,-44%) rotate(18deg) scale(.86)}86%{transform:translateY(3%) rotate(-5deg) scale(1.1,.94)}100%{transform:none}}
+@keyframes in-unfold{0%{transform:scale(.02,.06)}28%{transform:scale(1.24,.08)}40%{transform:scale(1.1,.12)}66%{transform:scale(.88,1.2)}82%{transform:scale(1.07,.94)}100%{transform:none}}
+#picture[data-dance=sway]{--dance:do-sway;--beat:2.6s}
+#picture[data-dance=hop]{--dance:do-hop;--beat:1.5s}
+#picture[data-dance=wiggle]{--dance:do-wiggle;--beat:2s}
+#picture[data-dance=breathe]{--dance:do-breathe;--beat:1.8s}
+#picture[data-dance=float]{--dance:do-float;--beat:3.4s}
+#picture[data-dance=twist]{--dance:do-twist;--beat:2.8s}
+#picture[data-dance=nod]{--dance:do-nod;--beat:1.9s}
+#picture[data-dance=jelly]{--dance:do-jelly;--beat:2.2s}
+@keyframes do-sway{0%,100%{transform:none}25%{transform:rotate(-7deg) translateX(-2%)}75%{transform:rotate(7deg) translateX(2%)}}
+@keyframes do-hop{0%,52%,100%{transform:none}8%{transform:scale(1.08,.9)}26%{transform:translateY(-16%) scale(.96,1.05)}42%{transform:scale(1.09,.9)}}
+@keyframes do-wiggle{0%,60%,100%{transform:none}10%{transform:rotate(-9deg)}20%{transform:rotate(8deg)}30%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}50%{transform:rotate(-3deg)}}
+@keyframes do-breathe{0%,100%{transform:none}50%{transform:scale(1.09,1.07)}}
+@keyframes do-float{0%,100%{transform:none}28%{transform:translateY(-6%) rotate(-3deg)}52%{transform:translateY(-1%) scale(1.02,.98)}76%{transform:translateY(-7%) rotate(3deg)}}
+@keyframes do-twist{0%,100%{transform:perspective(900px) rotateY(0)}25%{transform:perspective(900px) rotateY(-42deg)}75%{transform:perspective(900px) rotateY(42deg)}}
+@keyframes do-nod{0%,56%,100%{transform:none}12%{transform:rotate(9deg) translateY(1%)}26%{transform:rotate(-3deg) translateY(-3%)}40%{transform:rotate(8deg) translateY(1%)}}
+@keyframes do-jelly{0%,64%,100%{transform:none}10%{transform:scale(1.14,.86)}20%{transform:scale(.88,1.13)}31%{transform:scale(1.08,.93)}42%{transform:scale(.95,1.05)}53%{transform:scale(1.02,.98)}}
+/* its friends: two in front on the boards, four behind it. They pop up one after the other and never hop together */
+#picture .pal{width:46%;height:46%;bottom:-11%}
+#picture .pal:nth-of-type(even){left:-48%}
+#picture .pal:nth-of-type(odd){right:-48%}
+#picture .pal:nth-of-type(n+4){width:35%;height:35%;bottom:47%;z-index:-1}
+#picture .pal:nth-of-type(4){left:-35%}
+#picture .pal:nth-of-type(5){right:-35%}
+#picture .pal:nth-of-type(n+6){width:28%;height:28%;bottom:21%}
+#picture .pal:nth-of-type(6){left:-73%}
+#picture .pal:nth-of-type(7){right:-73%}
+#picture .pal::before{content:"";position:absolute;left:2%;right:2%;bottom:-6%;height:17%;background:radial-gradient(ellipse 50% 50%,rgba(70,24,2,.5),rgba(70,24,2,.24) 55%,transparent);animation:shade .4s calc(.75s + var(--late,0s) + var(--i)*.13s) backwards}
+#picture .pal:nth-of-type(n+4)::before{content:none}
+#picture .pal img{animation:pal-in .7s cubic-bezier(.3,1.3,.5,1) calc(.55s + var(--late,0s) + var(--i)*.13s) backwards,pal-hop 1.9s ease-in-out calc(1.3s + var(--late,0s) + var(--i)*.31s) infinite;transform:scaleX(var(--flip))}
+#picture .pal:nth-of-type(3n) img{animation-name:pal-in,pal-sway;animation-duration:.7s,2.3s}
+@keyframes shade{from{opacity:0}}
+@keyframes pal-in{from{translate:0 60%;scale:.01;rotate:calc(var(--turn)*4)}}
+@keyframes pal-hop{0%,44%,100%{transform:scaleX(var(--flip))}7%{transform:scale(calc(var(--flip)*1.1),.88)}22%{transform:translateY(-20%) scale(calc(var(--flip)*.95),1.07) rotate(var(--turn))}36%{transform:scale(calc(var(--flip)*1.09),.9)}}
+@keyframes pal-sway{0%,100%{transform:scaleX(var(--flip)) rotate(-8deg)}50%{transform:scaleX(var(--flip)) rotate(8deg)}}
+/* the word is spoken / somebody taps the picture */
+#picture.is-said{animation:said .55s ease-out}
+#picture.is-poked{animation:poked .5s ease-out}
+@keyframes said{30%{transform:scale(1.1)}60%{transform:scale(.98)}}
+@keyframes poked{25%{transform:scale(1.12,.86)}55%{transform:scale(.93,1.1)}80%{transform:scale(1.03,.98)}}
+@keyframes raysin{from{scale:.1;opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+[data-screen=reveal] #word{z-index:7;transition:transform .7s cubic-bezier(.5,0,.2,1);transform:translateY(calc(var(--kb) + var(--lip) + var(--stand) - var(--rb))) scale(var(--rs))}
+[data-screen=reveal] .letter:not(.is-speaking) b{animation:hop 2.6s cubic-bezier(.35,0,.4,1) calc(1s + var(--i)*.14s) infinite}
+/* leaving: everybody drops through the floor while the curtain closes */
+.is-leaving .house{transform:none!important;transition:transform .5s cubic-bezier(.4,0,.5,1)}
+.is-leaving #picture{animation:leave .42s cubic-bezier(.5,-.4,.9,.6) forwards}
+.is-leaving #word .letter{animation:leave .38s cubic-bezier(.5,-.4,.9,.6) calc(var(--i)*.03s) forwards}
+@keyframes leave{to{transform:translateY(60%) scale(0)}}
+#game.is-leaving #next{animation:leave .3s ease-in forwards}
+#game #next{display:none;position:absolute;z-index:4;width:var(--nd);height:var(--nd);--nd:clamp(72px,calc(17*var(--M)),190px);right:calc(var(--wing)*.5 + 1.5*var(--W));bottom:calc(var(--rb) - 1.5*var(--H));border-radius:50%;animation:nextin .5s 1.1s cubic-bezier(.3,1.6,.5,1) backwards,invite 1.7s 1.8s cubic-bezier(.4,0,.4,1) infinite}
+#game[data-screen=reveal] #next{display:block}
+@keyframes nextin{from{scale:.01;rotate:-50deg;opacity:0}}
+@media (max-aspect-ratio:3/2){#game #next{--nd:clamp(72px,calc(14*var(--M)),190px)}#picture .pal:nth-of-type(n+6){display:none}}
+@media (max-aspect-ratio:1/1){#game #next{right:auto;left:50%;margin-left:calc(var(--nd)*-.5);bottom:calc(var(--lip) + 3.2*var(--H));--nd:clamp(72px,calc(13*var(--H)),150px)}
+  #picture .pal{width:40%;height:40%;bottom:-15%}
+  #picture .pal:nth-of-type(2){left:-15%}#picture .pal:nth-of-type(3){right:-15%}
+  #picture .pal:nth-of-type(n+4){width:33%;height:33%;bottom:72%}#picture .pal:nth-of-type(4){left:-11%}#picture .pal:nth-of-type(5){right:-11%}
+  #picture .pal:nth-of-type(n+6){display:none}}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1){#game #next{left:auto;right:calc(3*var(--W));margin:0;bottom:calc(var(--rb) - 2*var(--H));--nd:clamp(72px,calc(16*var(--M)),170px)}
+  #picture .pal:nth-of-type(2){left:-24%}#picture .pal:nth-of-type(3){right:-24%}}
+
+/* ------------------------------------------------------------------ the rest */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#tools{position:absolute;z-index:7;inset:0;pointer-events:none}
+#game #tools button{position:absolute;top:calc(env(safe-area-inset-top,0px) + clamp(6px,calc(1.5*var(--M)),16px));width:clamp(36px,calc(6.2*var(--M)),56px);aspect-ratio:1;border-radius:50%;pointer-events:auto;color:#FFE7C4;background:rgba(74,8,16,.5);box-shadow:inset 0 0 0 2px rgba(255,216,160,.28);opacity:.82}
+#game #home{left:max(clamp(6px,calc(1.5*var(--M)),16px),env(safe-area-inset-left,0px))}
+#game #full{right:max(clamp(6px,calc(1.5*var(--M)),16px),env(safe-area-inset-right,0px))}
+#tools svg{display:block;width:58%;height:58%;margin:auto}
+#game #tools button:hover,#game #tools button:focus-visible{opacity:1}
+[data-screen=start] #home{visibility:hidden}
+#game button:focus{outline:none}
+#game button:focus-visible{outline:4px solid #FFF9DC;outline-offset:4px}
+#game .letter:focus-visible{outline-offset:.06em}
+
+@media (prefers-reduced-motion:reduce){
+  #game,#game *,#game *::before,#game *::after{animation:none!important;transition-duration:.01s!important}
+  .letter.is-speaking b{transform:scale(1.05,.98)}
+  /* only light breathes: the awaited letter keeps its spot, its key and its sound arcs */
+  .letter.is-now::before,#game .key.is-target::before,.letter.is-speaking b::before,.letter.is-speaking b::after{animation:breathe 3s ease-in-out infinite!important}
+  #game .key.is-target{transform:scale(1.12)}
+}
+@keyframes breathe{50%{opacity:.55}}
+
+@supports font-tech(color-COLRv1){#game .letter{font-family:var(--toy,'Letters Toy'),'Letters',sans-serif}#game .letter b{text-shadow:-.12em .12em transparent,.12em -.12em transparent}}   /* clear shadows: so that Safari does not cut off the thick side */

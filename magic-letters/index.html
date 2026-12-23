@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" translate="no">
+<head>
+<meta charset="utf-8">
+<title>Magic letters</title>
+<meta name="claude:search" content="Magic letters is a typing game for small children who do not know English yet. A short word such as CAT stands on a toy stage; the next letter is big, bright and says its sound until the child presses it on the keyboard. Every right letter starts one of more than a hundred animated effects, and the finished word brings its pictures dancing onto the stage.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="theme-color" content="#7E1027">
+<link rel="icon" href="img/cat-face.webp">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<!--
+  There is not one written word on the screen except the word to type: children who
+  play this cannot read yet. The labels below are only for screen readers.
+-->
+<div id="game" data-screen="start" data-mood="0">
+
+  <div id="scene" aria-hidden="true"></div>
+
+  <section id="start">
+    <button id="play" type="button" aria-label="Play"></button>
+    <div id="levels" role="radiogroup" aria-label="Word length">
+      <button type="button" role="radio" data-level="3" aria-checked="true" aria-label="3 letters"><i></i><i></i><i></i></button>
+      <button type="button" role="radio" data-level="4" aria-checked="false" aria-label="4 letters"><i></i><i></i><i></i><i></i></button>
+      <button type="button" role="radio" data-level="5" aria-checked="false" aria-label="5 letters"><i></i><i></i><i></i><i></i><i></i></button>
+    </div>
+  </section>
+
+  <section id="show">
+    <div id="picture"></div>
+    <div id="word"></div>
+    <button id="next" type="button" aria-label="Next word"></button>
+  </section>
+
+  <div id="keys"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <nav id="tools">
+    <button id="home" type="button" aria-label="Home"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M24 6.500q1.600 0 2.900 1.200L43 22.200q1.700 1.700.6 3.400-1 1.400-2.900 1.200l-1.700-.1V38q0 4-4 4h-6.500V31q0-2.500-2.500-2.500h-4q-2.500 0-2.500 2.500v11H13q-4 0-4-4V26.700l-1.700.1q-1.900.2-2.900-1.200-1.100-1.700.6-3.400L21.100 7.700Q22.400 6.500 24 6.500Z"/></svg></button>
+    <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 18V10q0-2 2-2h8M30 8h8q2 0 2 2v8M40 30v8q0 2-2 2h-8M18 40h-8q-2 0-2-2v-8"/></svg></button>
+  </nav>
+</div>
+
+<!-- the stage comes first, so that there is something to see while the rest is loading -->
+<script src="js/stage.js"></script>
+<!-- what to learn: the words, their sounds and the recordings -->
+<script src="js/words.js"></script>
+<script src="js/sounds.js"></script>
+<!-- the engine -->
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<!-- more than a hundred little shows for a right letter, and the big ones for a finished word -->
+<script src="js/effects/light.js"></script>
+<script src="js/effects/party.js"></script>
+<script src="js/effects/nature.js"></script>
+<script src="js/effects/water.js"></script>
+<script src="js/effects/shapes.js"></script>
+<script src="js/effects/letters.js"></script>
+<script src="js/effects/friends.js"></script>
+<script src="js/effects/magic.js"></script>
+<script src="js/effects/shows-stage.js"></script>
+<script src="js/effects/shows-air.js"></script>
+<script src="js/effects/shows-magic.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
