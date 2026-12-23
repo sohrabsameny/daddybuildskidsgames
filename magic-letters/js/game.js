@@ -140,7 +140,9 @@
       return el;
     }));
     const x = picture.offsetLeft + picture.offsetWidth / 2, y = picture.offsetTop + picture.offsetHeight / 2;
-    SFX.play('tada'); FX.show(null, { x, y, s: picture.offsetHeight, word: word.text, ch: word.text[0], pics: word.pics.map(loadPicture) });
+    const s = picture.offsetHeight, pics = word.pics.map(loadPicture);
+    SFX.play('tada'); const party = FX.show(null, { x, y, s, floor: y + s * 0.62, word: word.text, ch: word.text[0], pics });
+    picture.style.setProperty('--late', (party ? party.time - 1 : 0) + 's');   // the friends come when the show is nearly over
 
     later(0.7, sayWord);
     let t = 2.3;                                                               // C ... A ... T ... CAT!
