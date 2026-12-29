@@ -1,42 +1,8 @@
 /* The forest: an old hollow tree with an owl, a picture on a line between two birches, a fox, deer and a camp fire. */
 (function (PW) {
   'use strict';
-  /* ---- small helpers: all paths of this file are written in hundredths, u() makes book measures of them */
-  const f4 = (v) => +v.toFixed(4), u = (d, s = 0.01) => d.replace(/-?(?:\d+\.?\d*|\.\d+)/g, (q) => ' ' + f4(q * s));
-  const poly = (list) => 'M' + list.map(([x, y]) => `${f4(x)} ${f4(y)}`).join('L') + 'Z';
-  const dot = (x, y, r, q = r, n = 14) => poly(PW.range(n, (i) => { const a = (i / n) * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * q]; }));
-  /** a pointed leaf from (x, y) in the direction a (0 = right, a quarter = up) */
-  const leaf = (x, y, l, w, a) => { const c = Math.cos(a), s = Math.sin(a), p = (q, r) => `${f4(x + c * q - s * r)} ${f4(y + s * q + c * r)}`; return `M${p(0, 0)}C${p(l * 0.25, w)} ${p(l * 0.7, w * 0.8)} ${p(l, 0)}C${p(l * 0.7, -w * 0.8)} ${p(l * 0.25, -w)} ${p(0, 0)}Z`; };
-  /** the soft line through points [x, y, half width]; bone(p)(t) gives [x, y, half width, sideways x, sideways y] */
-  const bone = (p) => {
-    const n = p.length - 1, at = (i) => p[Math.max(0, Math.min(n, i))], raw = (t) => { const w = Math.max(0, Math.min(n - 1e-6, t * n)), i = Math.floor(w), v = w - i, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; return [0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * v + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * v * v + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * v * v * v)); };
-    return (t) => { const [x, y, r] = raw(t), a = raw(t - 0.02), b = raw(t + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x, y, r, -(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
-  };
-  /** a limb: the outline around such a line, from t0 to t1; teeth: a furry edge at the beginning instead of a round one */
-  const limb = (p, t0 = 0, t1 = 1, teeth = 0) => {
-    const at = bone(p), n = Math.max(3, Math.round((p.length - 1) * 5 * (t1 - t0))), L = [], R = [], cap = (q, s) => { const [x, y, r, nx, ny] = at(q); return [0.75, 0.5, 0.25].map((v) => { const a = v * Math.PI - Math.PI / 2; return [x + (nx * Math.sin(a) + ny * Math.cos(a)) * r * s, y + (ny * Math.sin(a) - nx * Math.cos(a)) * r * s]; }); };
-    for (let i = 0; i <= n; i++) { const [x, y, r, nx, ny] = at(t0 + ((t1 - t0) * i) / n); L.push([x + nx * r, y + ny * r]); R.push([x - nx * r, y - ny * r]); }
-    const [x, y, r, nx, ny] = at(t0), first = teeth ? PW.range(teeth * 2 - 1, (i) => { const q = -1 + (i + 1) / teeth, o = i % 2 ? -0.1 : 0.55; return [x + (nx * q - ny * o) * r, y + (ny * q + nx * o) * r]; }) : cap(t0, -1);
-    return poly([...L, ...cap(t1, 1), ...R.reverse(), ...first]);
-  };
-  /** leaves of a tree as one round cloud with n bumps */
-  const puff = (x, y, rx, ry, n = 10, v = 0) => { const at = (i, q) => { const a = ((i + 0.22 * Math.sin(i * 2.4 + v)) / n) * Math.PI * 2 + v; return `${f4(x + Math.cos(a) * rx * q)} ${f4(y + Math.sin(a) * ry * q)}`; }; let d = `M${at(0, 1)}`; for (let i = 0; i < n; i++) d += `Q${at(i + 0.5, 1.13 + 2.6 / n)} ${i === n - 1 ? at(0, 1) : at(i + 1, 1)}`; return d + 'Z'; };
-  /** glues parts that never move against each other to one single sheet with many colours, so that all the details stay light work */
-  const tinted = new WeakMap(), glue = (k, ...parts) => {
-    const T = k.T, all = k.group(...parts), by = new Map(), v = new T.Vector3(), N = new T.Matrix3(), book = PW.world.book; all.updateMatrixWorld(true);
-    if (!tinted.has(book)) { const m = k.stick(0, 0, 0, 0, 1, 0, 1, '#ffffff').material.clone(); m.vertexColors = true; tinted.set(book, m); }
-    const one = tinted.get(book), plain = (m) => m.map === one.map && !m.userData.glow;
-    all.traverse((m) => {
-      if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, mats = [m.material].flat(), { position: p, normal: q, uv } = g.attributes, back = m.matrixWorld.determinant() < 0; N.getNormalMatrix(m.matrixWorld);
-      for (const r of mats.length > 1 ? g.groups : [{ start: 0, count: p.count, materialIndex: 0 }]) {
-        const mat = mats[r.materialIndex], key = plain(mat) ? one : mat, c = mat.color; if (!by.has(key)) by.set(key, [[], [], [], []]); const [P, Q, U, C] = by.get(key);
-        for (let i = 0; i < r.count; i++) { const j = r.start + (back ? i - (i % 3) + [0, 2, 1][i % 3] : i); v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); P.push(v.x, v.y, v.z); v.fromBufferAttribute(q, j).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); U.push(uv.getX(j), uv.getY(j)); C.push(c.r, c.g, c.b); }
-      }
-    });
-    return k.group(...[...by].map(([mat, [P, Q, U, C]]) => { const g = new T.BufferGeometry(); [['position', P, 3], ['normal', Q, 3], ['uv', U, 2], ['color', C, 3]].forEach(([w, l, n]) => { if (w !== 'color' || mat === one) g.setAttribute(w, new T.Float32BufferAttribute(l, n)); }); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }));
-  };
-  /** a cut-out written in hundredths (or in s) at the depth z */
-  const cutter = (k, s = 0.01) => (d, color, z = 0, o = {}) => k.at(k.cut(u([d].flat().join(''), s), color, o), 0, 0, z);
+  // the shared outlines and tools are explained in paper3d.js; all paths of this file are written in hundredths
+  const { f4, u, poly, dot, leaf, bone, limb, puff } = PW.paths, cutter = (k, size) => k.cutter(size), glue = (k, ...parts) => k.glue(...parts);
   const flip = (part) => { part.scale.x = -1; return part; };
   const wave = (t, n) => Math.sin(t * Math.PI * 2 * n), hill = (t) => Math.sin(t * Math.PI), smooth = (t) => PW.ease.inOut(PW.clamp(t, 0, 1));
   /** up to 1 between a and b, stays there, and down again between c and d */

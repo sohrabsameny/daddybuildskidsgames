@@ -34,13 +34,14 @@
   }
   const tone = (hex) => new T.Color(hex);
   function paper(hex, o = {}) {
-    const key = [hex, o.glow, o.foil, o.map ? o.map.uuid : '', o.edge].join();
+    const key = [hex, o.glow, o.foil, o.map ? o.map.uuid : '', o.edge, o.tint].join();
     if (!mats.has(key)) {
       let m; const c = tone(hex); if (o.edge) c.lerp(new T.Color('#fff'), 0.58);
       if (o.foil) m = new T.MeshStandardMaterial({ color: c, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.7, side: T.DoubleSide });
       else m = new T.MeshLambertMaterial({ color: c, map: o.map || grain, bumpMap: o.map ? null : bump, bumpScale: 0.7, side: T.DoubleSide });
       if (o.glow) { m.emissive = new T.Color(o.glow === true ? '#ffc766' : o.glow); m.emissiveIntensity = 0; m.userData.glow = 1; }
       if (book) m.emissiveIntensity = o.glow ? book.night : 1;
+      if (o.tint) m.vertexColors = true;
       mats.set(key, m);
     }
     return mats.get(key);
@@ -79,6 +80,30 @@
     for (let i = 1; i <= n; i++) { const w = a0 + (da * i) / n; p.lineTo(cx + co * rx * Math.cos(w) - si * ry * Math.sin(w), cy + si * rx * Math.cos(w) + co * ry * Math.sin(w)); }
   }
   const shadowed = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+
+  /* ------------------------------------------- drawing animals and plants: PW.paths makes outlines */
+  /* u() turns a path written in hundredths into book measures; all others give the path of one shape */
+  const f4 = (v) => +v.toFixed(4), u = (d, s = 0.01) => d.replace(/-?(?:\d+\.?\d*|\.\d+)/g, (q) => ' ' + f4(q * s));
+  const poly = (list) => 'M' + list.map(([x, y]) => `${f4(x)} ${f4(y)}`).join('L') + 'Z';
+  const dot = (x, y, r, q = r, n = 14) => poly(PW.range(n, (i) => { const a = (i / n) * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * q]; }));
+  /** a pointed leaf from (x, y) in the direction a (0 = right, a quarter = up) */
+  const leaf = (x, y, l, w, a) => { const c = Math.cos(a), s = Math.sin(a), p = (q, r) => `${f4(x + c * q - s * r)} ${f4(y + s * q + c * r)}`; return `M${p(0, 0)}C${p(l * 0.25, w)} ${p(l * 0.7, w * 0.8)} ${p(l, 0)}C${p(l * 0.7, -w * 0.8)} ${p(l * 0.25, -w)} ${p(0, 0)}Z`; };
+  /** the soft line through points [x, y, half width]; bone(p)(t) gives [x, y, half width, sideways x, sideways y] */
+  const bone = (p) => {
+    const n = p.length - 1, at = (i) => p[Math.max(0, Math.min(n, i))], raw = (t) => { const w = Math.max(0, Math.min(n - 1e-6, t * n)), i = Math.floor(w), v = w - i, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; return [0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * v + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * v * v + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * v * v * v)); };
+    return (t) => { const [x, y, r] = raw(t), a = raw(t - 0.02), b = raw(t + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x, y, r, -(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  };
+  /** a limb: the outline around such a line, from t0 to t1; teeth: a furry edge at the beginning instead of a round one */
+  const limb = (p, t0 = 0, t1 = 1, teeth = 0) => {
+    const at = bone(p), n = Math.max(3, Math.round((p.length - 1) * 5 * (t1 - t0))), L = [], R = [], cap = (q, s) => { const [x, y, r, nx, ny] = at(q); return [0.75, 0.5, 0.25].map((v) => { const a = v * Math.PI - Math.PI / 2; return [x + (nx * Math.sin(a) + ny * Math.cos(a)) * r * s, y + (ny * Math.sin(a) - nx * Math.cos(a)) * r * s]; }); };
+    for (let i = 0; i <= n; i++) { const [x, y, r, nx, ny] = at(t0 + ((t1 - t0) * i) / n); L.push([x + nx * r, y + ny * r]); R.push([x - nx * r, y - ny * r]); }
+    const [x, y, r, nx, ny] = at(t0), first = teeth ? PW.range(teeth * 2 - 1, (i) => { const q = -1 + (i + 1) / teeth, o = i % 2 ? -0.1 : 0.55; return [x + (nx * q - ny * o) * r, y + (ny * q + nx * o) * r]; }) : cap(t0, -1);
+    return poly([...L, ...cap(t1, 1), ...R.reverse(), ...first]);
+  };
+  /** leaves of a tree as one round cloud with n bumps */
+  const puff = (x, y, rx, ry, n = 10, v = 0) => { const at = (i, q) => { const a = ((i + 0.22 * Math.sin(i * 2.4 + v)) / n) * Math.PI * 2 + v; return `${f4(x + Math.cos(a) * rx * q)} ${f4(y + Math.sin(a) * ry * q)}`; }; let d = `M${at(0, 1)}`; for (let i = 0; i < n; i++) d += `Q${at(i + 0.5, 1.13 + 2.6 / n)} ${i === n - 1 ? at(0, 1) : at(i + 1, 1)}`; return d + 'Z'; };
+  PW.paths = { f4, u, poly, dot, leaf, bone, limb, puff };
+
   /** a cut-out of many shapes: first all faces, then all edges, so it is drawn in two strokes instead of two for every shape */
   function sorted(g) {
     if (g.groups.length < 3) return g;
@@ -106,6 +131,8 @@
    *   k.group(part, part, ...)    puts parts together; k.at(part, x, y, z, turn, tilt, roll) moves a part (radians)
    *   k.drawing(w, h)             a paper with the picture that the child has drawn
    *   k.lay(path, color, x, z, o) a cut-out lying on the ground
+   *   k.cutter(s)                 gives c(path or [paths], color, z, o): cut-outs written in hundredths (or in s), z in front of each other
+   *   k.glue(part, part, ...)     joins parts that never move against each other to one sheet of many colours: details for no extra work
    * unfolding                                                (o.from, o.to: when, from 0 to 1)
    *   k.pop(part, x, z, o)        rises from lying flat, like a real pop-up. o: { turn, y, back, from, to }
    *   k.hang(part, x, y, z, o)    comes down on a thread
@@ -159,9 +186,24 @@
         m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); return m;
       },
       thread: (x1, y1, z1, x2, y2, z2) => { const m = k.stick(x1, y1, z1, x2, y2, z2, 0.0022, '#f3efe6'); m.castShadow = false; return m; },
-      group(...parts) { const g = new T.Group(); for (const p of parts.flat()) if (p) g.add(p); return g; },
+      group(...parts) { const g = new T.Group(); for (const p of parts.flat(4)) if (p) g.add(p); return g; },
       at(part, x = 0, y = 0, z = 0, turn = 0, tilt = 0, roll = 0) { part.position.set(x, y, z); part.rotation.set(tilt, turn, roll, 'YXZ'); return part; },
       copy: (part) => part.clone(),
+      cutter: (size = 0.01) => (d, color, z = 0, o = {}) => k.at(k.cut(u([d].flat().join(''), size), color, o), 0, 0, z),
+      glue(...parts) {
+        const all = k.group(...parts), by = new Map(), v = new T.Vector3(), N = new T.Matrix3(), one = paper('#ffffff', { tint: 1 }), plain = (m) => m.map === grain && !m.userData.glow; all.updateMatrixWorld(true);
+        all.traverse((m) => {
+          if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, list = [m.material].flat(), { position: p, normal: q, uv, color: tint } = g.attributes, back = m.matrixWorld.determinant() < 0; N.getNormalMatrix(m.matrixWorld);
+          for (const r of list.length > 1 ? g.groups : [{ start: 0, count: p.count, materialIndex: 0 }]) {
+            const mat = list[r.materialIndex], key = plain(mat) ? one : mat, c = mat.color; if (!by.has(key)) by.set(key, [[], [], [], []]); const [P, Q, U, C] = by.get(key);
+            for (let i = 0; i < r.count; i++) {
+              const j = r.start + (back ? i - (i % 3) + [0, 2, 1][i % 3] : i); v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); P.push(v.x, v.y, v.z);
+              v.fromBufferAttribute(q, j).applyMatrix3(N).normalize(); Q.push(v.x, v.y, v.z); U.push(uv.getX(j), uv.getY(j)); if (tint) C.push(tint.getX(j), tint.getY(j), tint.getZ(j)); else C.push(c.r, c.g, c.b);
+            }
+          }
+        });
+        return k.group(...[...by].map(([mat, [P, Q, U, C]]) => { const g = new T.BufferGeometry(); for (const [name, l, n] of [['position', P, 3], ['normal', Q, 3], ['uv', U, 2], ...(mat === one ? [['color', C, 3]] : [])]) g.setAttribute(name, new T.Float32BufferAttribute(l, n)); return shadowed(new T.Mesh(g, mat)); }));
+      },
       drawing(w, h) { const m = shadowed(new T.Mesh(new T.PlaneGeometry(w, h), paper('#ffffff', { map: P.book.art }))); m.position.y = h / 2; const b = shadowed(new T.Mesh(new T.PlaneGeometry(w, h), paper('#e9efe9', {}))); b.position.set(0, h / 2, -0.004); return k.group(m, b); },
       lay(d, color, x = 0, z = 0, o = {}) {
         const m = k.cut(d, color, { thick: 0.006, ...o }); m.rotation.set(-Math.PI / 2, 0, o.turn || 0); m.position.set(x, 0.007 + (o.y || 0), z);
