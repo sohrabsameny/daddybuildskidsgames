@@ -39,11 +39,11 @@
   const linked = (c) => { const left = c.slice(1), todo = [c[0]]; while (todo.length) { const [x, y] = todo.pop(); for (let i = left.length - 1; i >= 0; i--) if (Math.abs(left[i][0] - x) + Math.abs(left[i][1] - y) === 1) todo.push(...left.splice(i, 1)); } return !left.length; };
   const squares = (c) => c.map(([x, y]) => [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]);
   /** a figure of squares around 0,0; it stays inside a circle of the given radius however it is turned */
-  function tiles(c, color, r = 46, ghost) {
+  function tiles(c, color, r = 46, ghost, turn = 0) {
     const b = box(c), cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, k = Math.min(r * 0.56, r / Math.max(...squares(c).flat().map(([x, y]) => Math.hypot(x - cx, y - cy)))), d = outline(squares(c), k, cx, cy);
     if (ghost) return s('path', { d, fill: 'none', stroke: PW.INK, 'stroke-width': 3, 'stroke-dasharray': '7 6', 'stroke-linejoin': 'round' });
     const seam = outline([], 1) + c.map(([x, y]) => (c.some((q) => q[0] === x + 1 && q[1] === y) ? `M${(x + 1 - cx) * k} ${(y - cy) * k}v${k}` : '') + (c.some((q) => q[0] === x && q[1] === y + 1) ? `M${(x - cx) * k} ${(y + 1 - cy) * k}h${k}` : '')).join('');
-    return s('g', {}, PW.cut(d, color), PW.line(seam, 'white', 1.6, { opacity: 0.55 }), c.filter((q) => q[2]).map(([x, y]) => s('circle', { cx: (x + 0.5 - cx) * k, cy: (y + 0.5 - cy) * k, r: k * 0.24, fill: '#fff' })));
+    return s('g', {}, PW.cut(d, color, turn ? PW.light(turn) : {}), PW.line(seam, 'white', 1.6, { opacity: 0.55 }), c.filter((q) => q[2]).map(([x, y]) => s('circle', { cx: (x + 0.5 - cx) * k, cy: (y + 0.5 - cy) * k, r: k * 0.24, fill: '#fff' })));
   }
 
   /* ================================================================== figures made of cubes: [[x, y, z], ...]
@@ -132,11 +132,11 @@
     },
     view(p, ui) {
       const space = p.mode === 'space', far = (c) => { const m = [0, 1, 2].map((i) => (Math.max(...c.map((q) => q[i])) + 1) / 2); return Math.max(...c.flatMap(([x, y, z]) => range(8, (i) => Math.hypot(...flatten([x + (i & 1) - m[0], y + ((i >> 1) & 1) - m[1], z + (i >> 2) - m[2]]))))); };
-      const unit = space ? 47 / Math.max(far(p.ask), ...p.cards.map((c) => far(c.f))) : 0, art = (f, r = 46) => (p.mode === 'shape' ? PW.shape(f, p.color, 0, 0, r * 1.9) : space ? solid(s('g', {}), f, UNIT, p.color, unit * (r / 46)) : tiles(f, p.color, r)); let fig, at;
+      const unit = space ? 47 / Math.max(far(p.ask), ...p.cards.map((c) => far(c.f))) : 0, art = (f, r = 46, a = 0) => (p.mode === 'shape' ? g(0, 0, (r * 1.9) / 100, 0, PW.cut(PW.SHAPES[f], p.color, PW.light(a))) : space ? solid(s('g', {}), f, UNIT, p.color, unit * (r / 46)) : tiles(f, p.color, r, false, a)); let fig, at;
       const turnFlat = (a0, a1, ms, e = fig) => ui.tween(ms, (t) => e.setAttribute('transform', PW.move(...at, 1, PW.lerp(a0, a1, t)))), around1 = (ms) => (space ? ui.tween(ms, (t) => solid(fig, p.ask, around([0, 0, 1], t * 2 * Math.PI), p.color, unit * 1.5), PW.ease.inOut) : turnFlat(0, 360, ms));
       return ui.choice({
         ask: { w: 170, h: 170, draw: () => { at = [85, 85]; fig = g(85, 85, 1, 0); fig.append(...(space ? art(p.ask, 69).childNodes : [art(p.ask, 72)])); return [PW.s('circle', { cx: 85, cy: 85, r: 83, fill: '#fff', class: 'lay' }), fig]; } },
-        card: { w: 104, h: 104 }, cards: p.cards.map((c) => () => g(52, 52, 1, c.a || 0, art(c.f))), answer: p.answer, rest: 700,
+        card: { w: 104, h: 104 }, cards: p.cards.map((c) => () => g(52, 52, 1, c.a || 0, art(c.f, 46, c.a || 0))), answer: p.answer, rest: 700,
         // the right one: the figure turns until it looks the same. A wrong one: its outline is laid over the figure, and it does not fit
         async after() { const c = p.cards[p.answer]; if (space) await ui.tween(1300, (t) => solid(fig, p.ask, between(UNIT, c.m, t), p.color, unit * 1.5)); else await turnFlat(0, c.a > 180 ? c.a - 360 : c.a, 900); },
         async miss(i) {

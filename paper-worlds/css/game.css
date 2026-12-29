@@ -106,6 +106,7 @@ svg{display:block;overflow:visible}
 .piece.away{visibility:hidden}
 .picked>*:first-child{filter:drop-shadow(0 0 0 #f0a51e) drop-shadow(0 0 5px #f0a51e)}
 .dim{opacity:.28;transition:opacity .3s}
+.chosen>circle:first-child{stroke:#233a44;stroke-width:4.5}
 .soft{transition:opacity .3s}
 @media (prefers-reduced-motion:reduce){#sheet.in,#sheet.out,.yes,.oops{animation-duration:.01s}}
 
@@ -143,6 +144,16 @@ svg{display:block;overflow:visible}
 #parents .set button[aria-pressed=true]{background:#2f63b0;color:#fff}
 #parents table{border-collapse:collapse;width:100%}
 #parents td{padding:7px 10px 7px 0;border-top:1px solid #d5dedd;vertical-align:middle}
+#parents h3{font-size:18px;margin:24px 0 2px}
+#parents h3+p{margin-bottom:4px;color:#5a7078}
+#parents ul{margin:0;padding-left:20px;max-width:66ch}
+#parents li{margin:0 0 7px}
+#parents .set button.sure{background:#c4472f;color:#fff}
+#parents tr.later{opacity:.62}
+#parents td.num{width:1%;white-space:nowrap;text-align:right;padding-right:0}
+#parents .level{display:inline-flex;align-items:center;gap:8px}
+#parents .level .n{display:none}
+#parents .level button{width:38px;height:38px;border-radius:9px;background:#dfe7e6;font-weight:700;font-size:20px;touch-action:manipulation}
 #parents td:first-child{width:52px}
 #parents td svg{width:44px;height:44px}
 #parents td small{display:block;color:#5a7078}
@@ -150,3 +161,5 @@ svg{display:block;overflow:visible}
 #parents .bar i{height:12px;border-radius:2px;background:#d5dedd}
 #parents .bar i.on{background:#46b29d}
 @media (max-width:640px){#parents{font-size:16px}#parents td.what{display:none}}
+
+@media (max-width:560px){#parents .bar{display:none}#parents .level .n{display:inline-block;min-width:1.3em;text-align:center}#parents td.num small{font-size:12px}}

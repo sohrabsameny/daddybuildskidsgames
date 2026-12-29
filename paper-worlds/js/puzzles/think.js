@@ -3,6 +3,7 @@
  *   matrix   which piece is missing in the square?     (like "Matrix Reasoning")
  *   pattern  what comes next on the string?
  *   scales   what makes the seesaw level?              (like "Figure Weights")
+ *   count    how many are in the basket now?           (like "Arithmetic")
  *
  * Every kind has make(level, R), a pure function that invents a puzzle from random numbers, and
  * check(p), which solves it again in another way and returns a complaint when the answer is not the
@@ -261,5 +262,78 @@
     },
   });
 
-  PW.lines({ matrix: 'Which piece is missing?', pattern: 'What comes next?', scales: 'What makes the seesaw level?' });
+  /* ================================================================== how many are in the basket? */
+  const THINGS = ['red-apple', 'pear', 'tangerine', 'strawberry', 'lemon', 'egg', 'chestnut', 'cookie', 'mushroom', 'carrot'];
+  /* the little stories: put in, take out, k bags with n in each, shared out on plates, something happens under a cloth */
+  const result = (steps) => { let n = 0, last = 0; for (const [what, a, b] of steps) { if (what === 'put' || what === 'lay') n += a; else if (what === 'take') n -= a; else if (what === 'bags') n += a * b; else if (what === 'share') n = a / b; else if (what === 'secret') { last = b - a; n = Math.abs(last); } } return n; };
+  PW.kind({
+    id: 'count', area: 'think', from: 4, name: 'How many are there now?', line: 'count', test: 'Arithmetic', trains: 'counting on, adding and taking away in the head, holding a number in mind',
+    icon: () => [PW.pic('red-apple', 32, 28, 30), PW.pic('red-apple', 62, 24, 30), PW.cut('M10 44H90L80 90H20Z', 'wood'), PW.text('?', 50, 67, 38, 'white')],
+    make: (level, R) => PW.until(() => {
+      const thing = R.pick(THINGS), a = R.int(1, 9), b = R.int(1, 9), c = R.int(1, 8), k = R.int(2, 5), n = R.int(2, 6); let steps, ok = true;
+      if (level === 1) steps = [['lay', R.int(1, 5)]];
+      else if (level === 2) steps = [['lay', R.int(4, 10)]];
+      else if (level === 3) { steps = [['put', a], ['put', b]]; ok = a + b <= 5 && a < 4; }
+      else if (level === 4) { steps = [['put', a], ['put', b]]; ok = a + b <= 10 && a + b > 5; }
+      else if (level === 5) { steps = [['put', a], ['take', b]]; ok = a - b >= 1 && a > 3 && b > 1; }
+      else if (level === 6) { steps = R.pick([[['put', a], ['put', b], ['take', c]], [['put', a], ['take', c], ['put', b]]]); ok = a + b <= 12 && a > c && a + b - c > 2 && a > 1 && b > 1; }
+      else if (level === 7) { steps = [['bags', k, n]]; ok = k * n <= 16 && k < 5; }
+      else if (level === 8) { steps = [['share', k * n, k]]; ok = k * n <= 15 && k < 5; }
+      else if (level === 9) { const x = R.int(5, 15), y = R.int(5, 20); steps = [['secret', x, y]]; ok = Math.abs(y - x) > 2 && Math.abs(y - x) < 10; }
+      else { steps = [['bags', k, n], ['take', c]]; ok = k * n <= 24 && k < 5 && c < n * 2 && c > 1 && k * n > c + 3; }
+      if (!ok) return null; const sum = result(steps), pool = R.shuffle([sum + 1, sum - 1, sum + 2, sum - 2, ...(level > 4 ? steps.flatMap((q) => q.slice(1)) : []), ...(level > 6 ? [k + n] : [])]), cards = [sum];
+      for (const q of pool) if (q > 0 && !cards.includes(q) && cards.length < (level < 4 ? 3 : level < 8 ? 4 : 5)) cards.push(q); if (cards.length < 3) return null; cards.sort((x, y) => x - y); return { thing, steps, cards, answer: cards.indexOf(sum) };
+    }),
+    /** plays the story with real heaps of things and counts what is left */
+    check(p) {
+      let heap = [], n; for (const [what, a, b] of p.steps) { if (what === 'put' || what === 'lay') heap.push(...Array(a).fill(1)); else if (what === 'bags') for (let i = 0; i < a; i++) heap.push(...Array(b).fill(1)); else if (what === 'take') { if (a > heap.length) return 'takes out more than there is'; heap = heap.slice(a); } else if (what === 'share') { const plates = Array(b).fill(0); for (let i = 0; i < a; i++) plates[i % b]++; if (new Set(plates).size > 1) return 'cannot be shared'; heap = Array(plates[0]).fill(1); } else { n = 0; while (a + (b > a ? n : -n) !== b) n++; heap = Array(n).fill(1); } }
+      return p.cards[p.answer] === heap.length && p.cards.filter((c) => c === heap.length).length === 1 ? '' : 'the number is wrong';
+    },
+    view(p, ui) {
+      const W = 440, H = 214, FLOOR = 196, size = 34, kind = p.steps[0][0], items = [], fronts = []; let layer, front, board, slow = 1, hole; const gap = { x: 0, y: 0 };
+      const item = (x, y, show = true) => { const e = g(x, y, 1, 0, PW.pic(p.thing, 0, 0, size)); e.x = x; e.y = y; if (!show) e.setAttribute('opacity', 0); layer.append(e); items.push(e); return e; };
+      const place = (e, x, y) => { e.x = x; e.y = y; e.setAttribute('transform', PW.move(x, y)); };
+      const hop = (e, x, y, high = 46, ms = 380) => { const a = e.x, b = e.y; return ui.tween(ms * slow, (t) => place(e, PW.lerp(a, x, t), PW.lerp(b, y, t) - high * 4 * t * (1 - t)), PW.ease.line); };
+      const box = (x, w, h) => { const e = g(x, FLOOR - h, 1, 0, PW.cut(`M${-w / 2} 0H${w / 2}L${w / 2 - 9} ${h}H${9 - w / 2}Z`, 'wood'), PW.line(`M${-w / 2 + 5} ${h * 0.3}H${w / 2 - 5}M${-w / 2 + 8} ${h * 0.68}H${w / 2 - 8}`, '#c0854a', 3)); fronts.push(e); return e; };
+      /** rows inside a basket; they can be counted when the basket turns into glass */
+      const spot = (i, x, w, n) => { const per = Math.max(2, Math.floor((w - 20) / 31)), r = Math.floor(i / per), inRow = Math.min(per, n - r * per); return [x + ((i % per) - (inRow - 1) / 2) * 31, FLOOR - 19 - r * 30]; };
+      const glass = (on) => { for (const f of fronts) f.setAttribute('opacity', on ? 0.2 : 1); };
+      const BW = 176, BH = 106, BX = W / 2;
+      const draw = () => {
+        layer = s('g', {}); front = s('g', {}); const out = [PW.line(`M8 ${FLOOR}H${W - 8}`, 'line', 4)];
+        if (kind === 'lay') { const n = p.steps[0][1], per = n > 5 ? Math.ceil(n / 2) : n; for (let i = 0; i < n; i++) { const r = Math.floor(i / per), inRow = r ? n - per : per, u = ((i % per) - (inRow - 1) / 2) * 56; layer.append(PW.pic(p.thing, 176 + u + (n > 5 ? (r ? 9 : -9) : 0), FLOOR - 24 - (n > 5 ? (1 - r) * 62 : 24) - (i % 2) * (n > 5 ? 10 : 0), 48)); } hole = [W - 58, 112]; }
+        else if (kind === 'bags') { const [, k] = p.steps[0], w = Math.min(104, 330 / k); for (let i = 0; i < k; i++) front.append(box(12 + w / 2 + i * (w + 4), w - 6, 96)); hole = [W - 48, 128]; }
+        else if (kind === 'share') { const [, n, k] = p.steps[0], w = W / k; for (let i = 0; i < k; i++) out.push(g(w * (i + 0.5), FLOOR - 8, 1, 0, PW.cut('M-48 -6H48Q36 10 18 10H-18Q-36 10 -48 -6Z', 'sky'))); for (let i = 0; i < n; i++) item(W / 2 + ((i % 8) - (Math.min(8, n - Math.floor(i / 8) * 8) - 1) / 2) * 38, 24 + Math.floor(i / 8) * 36); hole = [Math.max(44, w / 2), FLOOR - 86]; }
+        else { front.append(box(BX, BW, BH)); hole = [BX, FLOOR - 52]; if (kind === 'secret') { board = g(BX, FLOOR - 52, 1, 0, PW.rect(-36, -31, 72, 62, 9, '#fff', { class: 'lay' }), PW.text(p.steps[0][1], 0, 0, 40)); front.append(board); hole = [74, 78]; } }
+        gap.x = hole[0]; gap.y = hole[1]; return [...out, layer, front, HOLE(hole[0] - 36, hole[1] - 36, 72)];
+      };
+      async function show() {
+        for (const e of items.splice(0)) if (kind !== 'share') e.remove(); else items.push(e);
+        if (kind === 'lay') return; let n = 0;
+        if (kind === 'share') { const [, all, k] = p.steps[0], w = W / k, home = items.map((e, i) => [W / 2 + ((i % 8) - (Math.min(8, all - Math.floor(i / 8) * 8) - 1) / 2) * 38, 24 + Math.floor(i / 8) * 36]); items.forEach((e, i) => place(e, ...home[i])); await ui.wait(500); for (let i = 0; i < k; i++) { ui.snd('hop', i); await hop(items[i], w * (i + 0.5), FLOOR - 30, 10); } await ui.wait(400); return; }
+        for (const [what, a, b] of p.steps) {
+          if (what === 'put') { for (let i = 0; i < a; i++) item(26 + (i % 4) * 32 - Math.floor(i / 4) * 6, FLOOR - 18 - Math.floor(i / 4) * 30); await ui.wait(900 * slow); for (const e of items.slice(-a)) { ui.snd('hop', n); await hop(e, ...spot(n++, BX, BW, 12), 118 - FLOOR + 170); } }
+          if (what === 'take') { await ui.wait(300); const from = items.splice(-a); for (let i = 0; i < a; i++) { ui.snd('hop', a - i); await hop(from[i], (kind === 'bags' ? 40 : W - 124) + (i % 4) * 32, kind === 'bags' ? 58 - Math.floor(i / 4) * 32 : FLOOR - 18 - Math.floor(i / 4) * 30, kind === 'bags' ? 30 : 120); n--; } await ui.wait(700 * slow); await ui.tween(420, (t) => from.forEach((e) => { e.setAttribute('opacity', 1 - t); if (kind !== 'bags') place(e, e.x + t * 3, e.y); })); from.forEach((e) => e.remove()); }
+          if (what === 'bags') { const w = Math.min(104, 330 / a); for (let k = 0; k < a; k++) for (let i = 0; i < b; i++) item(...spot(i, 12 + w / 2 + k * (w + 4), w - 6, b)); for (let k = 0; k < a; k++) { fronts[k].setAttribute('opacity', 0.12); ui.snd('page'); await ui.wait(1250 * slow); fronts[k].setAttribute('opacity', 1); await ui.wait(160); } }
+          if (what === 'secret') { board.lastChild.textContent = a; await ui.wait(1300 * slow); const more = b > a, cloth = g(more ? 74 : W - 74, FLOOR - 40, 1, 0, PW.cut('M-60 40C-58 -8 -40 -34 0 -34C40 -34 58 -8 60 40Z', 'plum')); front.append(cloth); const x0 = more ? 74 : BX, x1 = more ? BX : W - 74; ui.snd('page'); await ui.tween(1000 * slow, (t) => cloth.setAttribute('transform', PW.move(PW.lerp(x0, x1, t), FLOOR - 40 - 150 * 4 * t * (1 - t) * 0.6))); board.lastChild.textContent = b; ui.snd('put'); front.append(board); await ui.tween(420, (t) => cloth.setAttribute('opacity', 1 - t)); cloth.remove(); await ui.wait(300); }
+          await ui.wait(250 * slow);
+        }
+      }
+      const again = async (k) => { ui.lock(true); slow = k; await show(); slow = 1; ui.lock(false); };
+      /** the truth: the basket turns into glass, the rest of the things goes to the plates, the cloth is lifted */
+      async function truth() {
+        if (kind === 'share') { const [, , k] = p.steps[0], w = W / k; for (let i = k; i < items.length; i++) { const j = Math.floor(i / k), x = w * ((i % k) + 0.5) + (j % 2 ? 1 : -1) * 15 * (j ? 1 : 0); ui.snd('hop', i); await hop(items[i], x, FLOOR - 30 - Math.ceil(j / 2) * 21, 12, 190); } return; }
+        if (kind === 'secret') { const n = Math.abs(p.steps[0][2] - p.steps[0][1]); for (let i = 0; i < n; i++) item(...(p.steps[0][2] > p.steps[0][1] ? [22 + (i % 4) * 34, FLOOR - 18 - Math.floor(i / 4) * 32] : [W - 124 + (i % 4) * 34, FLOOR - 18 - Math.floor(i / 4) * 32])); await ui.wait(500); return; }
+        glass(true); await ui.wait(700);
+      }
+      const face = ui.choice({
+        ask: { w: W, h: H, draw }, card: { w: 84, h: 84 }, cards: p.cards.map((n) => () => (ui.level < 5 && n < 11 ? [PW.text(n, 42, 31, 46), range(n, (i) => s('circle', { cx: 42 + ((i % 5) - (Math.min(5, n - (i > 4 ? 5 : 0)) - 1) / 2) * 13, cy: i > 4 ? 77 : 64, r: 4.6, fill: PW.TINT.wood }))] : PW.text(n, 42, 42, 46))), answer: p.answer, gap, ratio: 1,
+        after: truth, async miss() { if (kind === 'lay') return; if (kind === 'share' || kind === 'secret') { await ui.wait(300); await again(1.3); return; } glass(true); await ui.wait(2600); glass(false); },
+        clue: () => { if (kind !== 'lay') again(1.7); }, clue2: () => { if (kind !== 'share' && kind !== 'secret') glass(true); },
+      });
+      if (kind !== 'lay') again(1); return face;
+    },
+  });
+
+  PW.lines({ count: 'How many are there now?', matrix: 'Which piece is missing?', pattern: 'What comes next?', scales: 'What makes the seesaw level?' });
 }(globalThis.PW = globalThis.PW || {}));

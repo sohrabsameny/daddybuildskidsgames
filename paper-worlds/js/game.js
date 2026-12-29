@@ -122,7 +122,7 @@
     const solving = PW.sheet.open(kind, puzzle); if (!kind.quiet) PW.audio.say(kind.say ? kind.say(puzzle) : kind.line);
     offer(false);
     const r = await solving; if (t !== step) return;
-    const better = learn(id, level, r), gold = !r.helped && (slot === PAGE - 1 || better) ? 1 : 0;
+    const better = learn(id, level, r), gold = kind.area !== 'make' && !r.helped && (slot === PAGE - 1 || better) ? 1 : 0;
     p.got.push(gold); if (r.art) p.art = r.art; PW.keep(); clearTimeout(idle); app.classList.remove('offer');
     const words = praise(r, gold); if (words) await Promise.race([PW.audio.say(words), sleep(2600)]);
     if (t !== step) return;

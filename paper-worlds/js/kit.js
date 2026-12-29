@@ -99,7 +99,9 @@
   PW.cut = (d, color, o = {}) => PW.s('g', { class: 'cut', 'pointer-events': o.dead ? 'none' : undefined },
     o.flat ? null : PW.s('path', { d, fill: '#17323c', opacity: 0.17, transform: `translate(${o.sx ?? 1.6} ${o.sy ?? 2.8})`, 'fill-rule': o.rule }),
     PW.s('path', { d, fill: PW.color(color), 'fill-rule': o.rule, stroke: o.stroke, 'stroke-width': o.width, 'stroke-linejoin': 'round' }));
-  PW.shape = (name, color, x = 0, y = 0, size = 100, turn = 0, o) => PW.g(x, y, size / 100, turn, PW.cut(PW.SHAPES[name], color, o));
+  /** the light always comes from above left: when a thing is turned, its shadow must fall to the other side of the thing */
+  PW.light = (turn, o = {}) => { const a = (-turn * Math.PI) / 180, x = o.sx ?? 1.6, y = o.sy ?? 2.8; return { ...o, sx: +(x * Math.cos(a) - y * Math.sin(a)).toFixed(2), sy: +(x * Math.sin(a) + y * Math.cos(a)).toFixed(2) }; };
+  PW.shape = (name, color, x = 0, y = 0, size = 100, turn = 0, o) => PW.g(x, y, size / 100, turn, PW.cut(PW.SHAPES[name], color, turn ? PW.light(turn, o) : o));
   PW.rect = (x, y, w, h, r, color, o = {}) => PW.s('rect', { x, y, width: w, height: h, rx: r, fill: PW.color(color), stroke: o.stroke && PW.color(o.stroke), 'stroke-width': o.width, 'stroke-dasharray': o.dash, opacity: o.opacity, class: o.class });
   PW.line = (d, color = 'ink', width = 4, o = {}) => PW.s('path', { d, fill: 'none', stroke: PW.color(color), 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': o.dash, opacity: o.opacity });
   /** letters and digits */
@@ -142,7 +144,7 @@
         const k = d.kinds[id];
         if (k && typeof k === 'object') s.kinds[id] = { level: PW.clamp(Math.round(+k.level) || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), run: Math.max(0, Math.round(+k.run) || 0), last: +k.last || 0, clean: Math.max(0, Math.round(+k.clean) || 0) };
       }
-      const page = (p) => p && typeof p === 'object' && typeof p.world === 'string' && Array.isArray(p.got) ? { world: p.world, book: Math.max(0, p.book | 0), got: p.got.slice(0, 10).map((g) => (g ? 1 : 0)), plan: Array.isArray(p.plan) ? p.plan.filter((x) => typeof x === 'string') : [], art: PW.goodArt(p.art) } : null;
+      const page = (p) => p && typeof p === 'object' && typeof p.world === 'string' && Array.isArray(p.got) ? { world: p.world, book: Math.max(0, p.book | 0), got: p.got.slice(0, 10).map((g) => (g ? 1 : 0)), plan: Array.isArray(p.plan) ? p.plan.filter((x) => typeof x === 'string') : [], art: PW.goodArt(p.art), pic: typeof p.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.pic) && p.pic.length < 60000 ? p.pic : null } : null;
       s.page = page(d.page);
       if (Array.isArray(d.shelf)) s.shelf = d.shelf.map(page).filter(Boolean).slice(-40);
     }
