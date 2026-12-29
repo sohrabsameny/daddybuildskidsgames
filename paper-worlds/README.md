@@ -14,6 +14,8 @@ gift comes only after the thinking.
 
 There is nothing to read. Before a new kind of puzzle a paper hand solves an example,
 and again when a new rule begins. So a child who knows no English can play alone.
+One kind, *Listen and find the picture*, teaches English words; it begins with the
+easiest ones at every age.
 
 ## Play
 

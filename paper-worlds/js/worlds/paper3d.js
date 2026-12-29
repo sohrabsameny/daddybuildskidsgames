@@ -362,7 +362,8 @@
   const HOME = { yaw: 0, pitch: 0.24, zoom: 1, x: 0, y: 0.66, z: -0.1 };
 
   /* ------------------------------------------- drawing, only when something has changed */
-  function need() { if (!raf && book && R && !document.hidden) raf = requestAnimationFrame(step); }
+  let asleep = false;
+  function need() { if (!raf && !asleep && book && R && !document.hidden) raf = requestAnimationFrame(step); }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
   function live() { lightLive(); eye(); scene.background = book.tone1; R.setRenderTarget(null); R.shadowMap.needsUpdate = true; R.render(scene, cam); }
   function paint(mat, a, target) { quad.material = mat; mat.uniforms.t.value = (target ? one : sum).texture; mat.uniforms.a.value = a; const auto = R.autoClear; R.autoClear = false; R.setRenderTarget(target || null); R.render(quad, flat); R.autoClear = auto; }
@@ -410,6 +411,8 @@
       for (const m of [...scene.children]) if (!m.isLight && m !== sun.target) scene.remove(m); mats.clear(); book = null;
     },
     resize() { if (book && fit()) { dirty = true; need(); } },
+    /** nothing is drawn while a puzzle hides the book. Without this the work piles up behind the puzzle, and on a slow tablet the next gift comes late */
+    sleep(on) { asleep = on; if (on) stop(); else need(); },
     redraw() { dirty = true; need(); },
     /** the picture that the child has drawn, for the pieces that are not built yet */
     art(c) { if (!book) return; book.art?.dispose(); book.art = new T.CanvasTexture(c); book.art.colorSpace = T.SRGBColorSpace; book.art.anisotropy = 8; },

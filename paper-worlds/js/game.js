@@ -29,7 +29,7 @@
     step++; onGo = null; go.classList.remove('on'); clearTimeout(idle); app.classList.remove('example', 'offer');
     if (name !== 'puzzle') PW.sheet.close(); PW.audio.still(); PW.audio.hush();
     app.dataset.screen = name; document.activeElement?.blur?.();
-    if (['home', 'gift', 'look'].includes(name)) PW.world.resize();
+    const seen = ['home', 'gift', 'look'].includes(name); PW.world.sleep(!seen); if (seen) PW.world.resize();
     return step;
   }
   const arrow = () => new Promise((ok) => { onGo = ok; go.classList.add('on'); });
@@ -37,12 +37,13 @@
 
   /* ------------------------------------------- the page: which puzzles, which level */
   const kinds = (area) => Object.values(PW.kinds).filter((k) => k.area === area && k.from <= PW.save.age && (PW.save.voice || !k.ears));
-  const first = (k) => 1 + PW.save.age - k.from;
+  /** the listening kind begins with the easiest English words at every age, because many children who play this know none yet */
+  const first = (k) => (k.ears ? 1 : 1 + PW.save.age - k.from);
   /** how a child stands in one kind. A new kind begins where the age says, a little higher or lower if the other kinds went so */
   function record(id) {
     const all = PW.save.kinds; if (all[id]) return all[id];
-    const known = Object.keys(all).filter((i) => all[i].n > 1 && PW.kinds[i] && PW.kinds[i].area !== 'make').map((i) => all[i].at - first(PW.kinds[i]));
-    const more = known.length > 2 ? PW.clamp((known.reduce((a, b) => a + b, 0) / known.length) * 0.8, -3, 4) : 0;
+    const known = Object.keys(all).filter((i) => all[i].n > 1 && PW.kinds[i] && PW.kinds[i].area !== 'make' && !PW.kinds[i].ears).map((i) => all[i].at - first(PW.kinds[i]));
+    const more = known.length > 2 && !PW.kinds[id].ears ? PW.clamp((known.reduce((a, b) => a + b, 0) / known.length) * 0.8, -3, 4) : 0;
     return { at: PW.clamp(first(PW.kinds[id]) + more, 1, 8), best: 0, n: 0, last: 0, seen: 0 };
   }
   /** ten puzzles from different areas; what was played longest ago comes first */

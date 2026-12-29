@@ -17,7 +17,7 @@
     /** builds the page again; the place and the button that has the keyboard stay */
     const again = () => { const all = () => [...box.querySelectorAll('button')], y = box.scrollTop, i = all().indexOf(document.activeElement); PW.keep(); PW.parents(box, leave); box.scrollTop = y; if (i >= 0) all()[i]?.focus({ preventScroll: true }); };
     /** another age: what has hardly been played moves with it, and the rest of the open page is chosen anew */
-    const grow = (age) => { const more = age - S.age; S.age = age; for (const id in S.kinds) { const k = S.kinds[id]; if (!k.n) delete S.kinds[id]; else if (k.n < 4) k.at = PW.clamp(k.at + more, 1, 10); } if (S.page) S.page.plan = []; again(); };
+    const grow = (age) => { const more = age - S.age; S.age = age; for (const id in S.kinds) { const k = S.kinds[id]; if (!k.n) delete S.kinds[id]; else if (k.n < 4 && !PW.kinds[id]?.ears) k.at = PW.clamp(k.at + more, 1, 10); } if (S.page) S.page.plan = []; again(); };
     const level = (k) => {
       const r = PW.game.record(k.id), now = Math.round(r.at), step = (d) => { r.at = PW.clamp(now + d, 1, 10); S.kinds[k.id] = r; again(); };
       return h('span', { class: 'level' }, press('−', undefined, () => step(-1)), h('span', { class: 'bar', role: 'img', 'aria-label': `level ${now} of 10` }, PW.range(10, (i) => h('i', { class: i < now ? 'on' : '' }))), h('b', { class: 'n', 'aria-hidden': 'true' }, String(now)), press('+', undefined, () => step(1)));
@@ -36,7 +36,7 @@
       h('div', { class: 'set' }, PW.range(7, (i) => press(i === 6 ? '10+' : String(i + 4), S.age === i + 4, () => grow(i + 4)))),
       h('h2', {}, 'Voice and sound'),
       h('div', { class: 'set' }, press(`Voice: ${S.voice ? 'on' : 'off'}`, S.voice, () => { S.voice = !S.voice; if (!S.voice) PW.audio.hush(); again(); }), press(`Music and sounds: ${S.sound ? 'on' : 'off'}`, S.sound, () => { S.sound = !S.sound; if (!S.sound) PW.audio.still(); again(); })),
-      p('Without the voice the listening puzzles are left out. All others explain themselves: the paper hand solves an example the first time, and again when a new rule begins.'),
+      p('“Listen and find the picture” teaches English words. It begins with the easiest ones at every age, and it is left out when the voice is off. All other puzzles explain themselves: the paper hand solves an example the first time, and again when a new rule begins.'),
       h('h2', {}, 'The puzzles and their levels'),
       p('Each kind has ten levels. The first suits the youngest age of that kind, and each further one is roughly a year harder. You can change a level here with − and +.'),
       ...table,

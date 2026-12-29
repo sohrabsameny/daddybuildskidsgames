@@ -40,7 +40,7 @@
         box.replaceChildren(s('rect', { x: 1, y: 2, width: 118, height: 81, rx: 3, fill: '#c4472f' }), s('rect', { x: 3, y: 3, width: 114, height: 78, rx: 2, fill: def.sky || '#cfe6ea' }), s('path', { d: 'M3 48Q32 41 60 47T117 46V79Q117 81 115 81H5Q3 81 3 79Z', fill: def.ground || '#7fb85a' }), layer, dark);
         for (let i = 0; i < (o.got || 0); i++) { piece(i, o.gold && o.gold[i]); put(i, 1); } night(o.evening ? 1 : 0);
       },
-      close() { book = null; box.replaceChildren(); }, resize() {}, redraw() {},
+      close() { book = null; box.replaceChildren(); }, resize() {}, sleep() {}, redraw() {},
       art(c) { if (book) book.art = c.toDataURL(); },
       async rise(i, gold) { if (!book) return; piece(i, gold); PW.audio.play('fold'); await during(1500, (t) => put(i, PW.ease.settle(t))); await during(500, () => {}); },
       async evening(on, ms = 3200) { if (!book) return; const a = now; await during(ms, (t) => night(PW.lerp(a, on ? 1 : 0, t))); },
