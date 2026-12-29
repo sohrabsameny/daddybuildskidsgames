@@ -151,7 +151,18 @@
     PW.save = s;
     return s;
   };
-  PW.keep = () => { try { localStorage.setItem(KEY, JSON.stringify(PW.save)); } catch (e) { /* full or private: the game goes on */ } };
+  let worked = false;
+  PW.keep = () => {
+    const put = () => { localStorage.setItem(KEY, JSON.stringify(PW.save)); worked = true; }, books = PW.save.shelf;
+    try { put(); } catch (e) {
+      if (!worked) return;                                                        // a private window: the game goes on without saving
+      // full after very many books: the oldest ones give their photo away (it is taken again when the book is opened), at last whole books go
+      while (books.length) {
+        const old = books.filter((p) => p.pic).slice(0, 10); if (old.length) for (const p of old) delete p.pic; else books.splice(0, 5);
+        try { put(); return; } catch (e2) { /* still too much */ }
+      }
+    }
+  };
   PW.forget = () => { PW.save = fresh(); try { localStorage.removeItem(KEY); } catch (e) { /* nothing to do */ } };
   /** a drawing is a list of strokes and stamps, see js/puzzles/make.js; anything else is thrown away */
   PW.goodArt = (a) => (a && typeof a === 'object' && Array.isArray(a.marks) && a.marks.length < 4000 ? a : null);

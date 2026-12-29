@@ -110,8 +110,8 @@
   }
 
   /** the paper hand solves a small example first */
-  async function example(kind, t) {
-    app.classList.add('example'); const p = kind.demo ? kind.demo(PW.random(3)) : kind.make(1, PW.random(3)); p.level = p.level || 1;
+  async function example(kind, t, level) {
+    app.classList.add('example'); const p = kind.demo ? kind.demo(PW.random(3), level) : kind.make(1, PW.random(3)); p.level = p.level || 1;
     const over = PW.sheet.open(kind, p, { demo: true, max: kind.steps }); onGo = () => PW.sheet.skip(); go.classList.add('on');
     if (kind.line) PW.audio.say(kind.line); await over; if (t !== step) return;
     onGo = null; go.classList.remove('on'); app.classList.remove('example');
@@ -122,7 +122,7 @@
     const p = page(), slot = p.got.length, id = chosen && PW.kinds[chosen] ? chosen : p.plan[slot], kind = PW.kinds[id], k = record(id);
     const level = PW.clamp(Math.round(k.at) + (chosen ? 0 : slot === 0 ? -1 : slot === PAGE - 1 ? 1 : 0), 1, 10);
     const t = show('puzzle'); row(); slide('in'); PW.audio.play('page');
-    if (!k.n) { await example(kind, t); if (t !== step) return; slide('in'); PW.audio.play('page'); }
+    if (!k.n) { await example(kind, t, level); if (t !== step) return; slide('in'); PW.audio.play('page'); }
     const puzzle = kind.make(level, PW.random(Math.random() * 4e9)); puzzle.level = level;
     const solving = PW.sheet.open(kind, puzzle); if (!kind.quiet) PW.audio.say(kind.say ? kind.say(puzzle) : kind.line);
     offer(false);
@@ -182,11 +182,11 @@
   /* ------------------------------------------- help */
   /** the lamp turns warm after two mistakes or after a long time without a right step */
   function offer(yes) { clearTimeout(idle); app.classList.toggle('offer', yes); if (!yes) idle = setTimeout(() => { if (app.dataset.screen === 'puzzle') app.classList.add('offer'); }, 75000); }
-  $('#field').addEventListener('miss', (e) => { if (e.detail >= 2) app.classList.add('offer'); });
+  $('#field').addEventListener('miss', (e) => { if (e.detail >= 2) app.classList.add('offer'); }); $('#field').addEventListener('good', () => { if (!app.classList.contains('offer')) offer(false); });
   async function lamp() { if (app.classList.contains('example')) return; PW.audio.play('press'); if (await PW.sheet.hint()) offer(false); }
   async function again() {
     const v = PW.sheet.current; if (!v || v.demo || v.over || v.locked) return;
-    const t = step, back = PW.sheet.aside(); await example(v.kind, t); if (t !== step) return; back(); if (v.kind.line) PW.audio.say(v.kind.say ? v.kind.say(v.puzzle) : v.kind.line);
+    const t = step, back = PW.sheet.aside(); await example(v.kind, t, v.puzzle.level); if (t !== step) return; back(); if (v.kind.line) PW.audio.say(v.kind.say ? v.kind.say(v.puzzle) : v.kind.line);
   }
 
   /* ------------------------------------------- starting */

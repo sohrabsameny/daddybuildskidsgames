@@ -40,7 +40,7 @@
   addEventListener('pointerdown', () => PW.audio.unlock());
   /** opens one puzzle and remembers what happened */
   window.openPuzzle = (kind, level, seed, demo) => {
-    const k = PW.kinds[kind], p = demo && k.demo ? k.demo(PW.random(seed)) : k.make(demo ? 1 : level, PW.random(seed)); p.level = p.level || level;
+    const k = PW.kinds[kind], p = demo && k.demo ? k.demo(PW.random(seed), level) : k.make(demo ? 1 : level, PW.random(seed)); p.level = p.level || level;
     window.result = null; const done = PW.sheet.open(k, p, { demo, max: k.steps }); if (!demo) PW.audio.say(k.say ? k.say(p) : k.line); return done.then((r) => { window.result = r; return r; });
   };
   if (!q.has('kind')) return choose();

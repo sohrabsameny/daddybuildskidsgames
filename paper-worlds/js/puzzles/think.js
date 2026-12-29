@@ -31,7 +31,7 @@
   PW.field = FIELD; PW.hole = HOLE;
 
   /* ================================================================== the matrix */
-  const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'moon', 'drop', 'flower', 'cross', 'hexagon'], COLORS = ['red', 'yellow', 'green', 'blue', 'plum'], TURNING = ['arrow', 'flag', 'boot', 'drop', 'ell'];
+  const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'moon', 'drop', 'flower', 'cross', 'hexagon'], COLORS = ['red', 'yellow', 'green', 'blue', 'plum'], TURNING = ['arrow', 'flag', 'half', 'drop', 'ell'];
   /** how the value of one property depends on row and column (n = 2 or 3 fields in a row) */
   const RULES = { still: () => 0, row: (r) => r, col: (r, c) => c, left: (r, c, n) => (r + c) % n, right: (r, c, n) => (r - c + n) % n };
   const STEPS = [

@@ -17,6 +17,7 @@
   'use strict';
   const { s, h, g } = PW;
   const $ = (q) => document.querySelector(q);
+  const kept = new WeakMap();                       // what a view wants to remember when it is laid out anew
   let sheet, field, hand, V = null, waiting = null;                // the open puzzle; one that waits while an example is shown
 
   /* ------------------------------------------- time: everything stops when the sheet is closed */
@@ -148,7 +149,7 @@
       arrows(fn) { v.arrows = fn; },
 
       /** a small right step inside a longer puzzle */
-      right(el) { PW.audio.play('good', v.steps = (v.steps || 0) + 1); if (el) flash(el, 'yes'); },
+      right(el) { PW.audio.play('good', v.steps = (v.steps || 0) + 1); if (el) flash(el, 'yes'); if (!v.demo) field.dispatchEvent(new CustomEvent('good')); },
       /** a mistake: a soft wooden sound, the thing shakes its head once */
       wrong(el) {
         if (v.over) return;
@@ -169,6 +170,20 @@
         for (const e of els) { const r = e.getBoundingClientRect(), a = inside(svg, r.left, r.top), b = inside(svg, r.right, r.bottom); x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
         const p = o.pad ?? 7, e = s('rect', { x: x0 - p, y: y0 - p, width: x1 - x0 + 2 * p, height: y1 - y0 + 2 * p, rx: o.r ?? 14, class: 'ring', 'pointer-events': 'none' });
         svg.append(e); if (o.ms !== 0) setTimeout(() => e.remove(), (o.ms || 2600) / PW.speed); return e;
+      },
+      /**
+       * For views that are drawn in pixels: when the device is turned, the sheet gets another form and things that were big enough
+       * for a finger would shrink. So the puzzle is laid out anew as soon as nothing is being shown. The returned object belongs to
+       * the puzzle: what a view writes into it (which bugs are found) is still there afterwards.
+       */
+      anew() {
+        const p = v.puzzle, form = () => field.clientHeight > field.clientWidth, was = form(); let waits = false; if (!kept.has(p)) kept.set(p, {});
+        v.fit = async () => {
+          if (waits || v.over || form() === was) return; waits = true; while (v.locked) await wait(v, 120); waits = false;
+          if (v.over || form() === was || V !== v) return;                          // an example lies on top: aside() calls again when it is over
+          ui.room = { w: field.clientWidth, h: field.clientHeight }; ui.wide = ui.room.w > ui.room.h * 1.08; v.targets.clear(); field.replaceChildren(); v.face = v.kind.view(p, ui) || {};
+        };
+        return kept.get(p);
       },
       flash,
       mid: (el, svg = v.stage) => { const m = mid(el), p = inside(svg, m.x, m.y); return { x: p.x, y: p.y }; },
