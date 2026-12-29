@@ -21,7 +21,7 @@
     let id = null;
     el.addEventListener('pointerdown', (e) => { if (e.button <= 0) { id = e.pointerId; PW.audio.unlock(); } });
     el.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; id = null; const r = el.getBoundingClientRect(); if (e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY > r.top - 12 && e.clientY < r.bottom + 12) { el.blur(); fn(); } });
-    el.addEventListener('pointercancel', () => { id = null; });
+    for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { id = null; });                                  // let go somewhere else: the press is over
     el.addEventListener('click', (e) => { if (e.detail === 0) { PW.audio.unlock(); fn(); } });        // keyboard, screen reader, switch
   }
   /** changes the screen. Everything that was waiting for the old screen stops, because its number is over. */
@@ -65,15 +65,23 @@
     S.page = p; PW.keep(); return p;
   }
   /**
-   * The level follows the child. "at" is a number between 1 and 10; at this level about five of six puzzles
-   * should go well. It rises a little when a puzzle went better than expected, and falls when it went worse.
+   * The level follows the child. "at" is a number between 1 and 10; at this level about four of five puzzles
+   * should go well at the first try. It rises a little when a puzzle went better than expected, and falls when
+   * it went worse. When many go well (or badly) one after the other, the levels are far away from this child, and
+   * the steps get bigger. What was learned in one kind helps a little in the other kinds too.
    * Tells whether this was the hardest one so far.
    */
   function learn(id, level, r) {
-    const k = PW.save.kinds[id] = record(id), slips = r.mistakes / (PW.kinds[id].long ? 2 : 1) + r.hints, more = level > k.best;
-    const score = r.helped ? 0 : slips < 0.6 ? 1 : slips < 1.6 ? 0.65 : slips < 2.6 ? 0.3 : 0, hoped = 1 / (1 + Math.exp((level - k.at - 1) * 1.1));
-    k.n++; k.seen |= 1 << PW.chapter(PW.kinds[id], level); k.last = 1 + Math.max(0, ...Object.values(PW.save.kinds).map((x) => x.last));
-    k.at = PW.clamp(k.at + (k.n < 4 ? 2.4 : 1.2) * (score - hoped), 1, 10); if (!r.helped) k.best = Math.max(k.best, level);
+    const S = PW.save, kind = PW.kinds[id], k = S.kinds[id] = record(id), slips = r.mistakes / (kind.long ? 2 : 1) + r.hints, more = level > k.best;
+    const score = r.helped ? 0 : slips < 0.6 ? 1 : slips < 1.6 ? 0.65 : slips < 2.6 ? 0.3 : 0, hoped = 1 / (1 + Math.exp((level - k.at - 2.3) * 1.1));
+    const counts = (i) => PW.kinds[i] && PW.kinds[i].area !== 'make' && !PW.kinds[i].ears;        // nothing goes wrong when a child invents, and English words are learned for themselves
+    let by = (k.n < 3 ? 2.4 : 1.2) * (kind.area === 'make' ? 0.25 : score - hoped);
+    if (counts(id)) {
+      S.run = score === 1 ? Math.max(0, S.run) + 1 : Math.min(0, S.run) - 1;                        // how many went well (or, below 0, badly) one after the other
+      by = PW.clamp(by * (1 + PW.clamp((S.run > 0 ? S.run - 6 : -S.run - 1) / 2, 0, 5)), -1.5, 1.5);
+      for (const i in S.kinds) if (i !== id && counts(i)) S.kinds[i].at = PW.clamp(S.kinds[i].at + by * 0.1, 1, 10);
+    }
+    k.at = PW.clamp(k.at + by, 1, 10); k.n++; k.seen |= 1 << PW.chapter(kind, level); k.last = 1 + Math.max(0, ...Object.values(S.kinds).map((x) => x.last)); if (!r.helped) k.best = Math.max(k.best, level);
     return more && !r.helped && k.n > 1;
   }
 
@@ -92,6 +100,7 @@
   /* ------------------------------------------- screens */
   async function home() {
     if (!PW.save.age) return askAge();
+    const old = PW.save.page; if (old && old.got.length >= PAGE && !old.pic) { book(old, PAGE, true); old.pic = PW.world.photo(300, 200); }          // the last gift was left before the photo was taken
     const p = page(), t = show('home'); app.classList.toggle('empty-shelf', !PW.save.shelf.length); book(p, p.got.length);
     await arrow(); if (t === step) play();
   }
@@ -119,19 +128,27 @@
   }
   function slide(name) { sheet.classList.remove('in', 'out'); void sheet.offsetWidth; sheet.classList.add(name); }
 
-  async function play(chosen) {
+  /** if a device cannot show a puzzle, another kind takes its place: there is always a way on */
+  async function play(chosen, tries = 0) {
+    const t = step + 1;
+    try { await puzzle(chosen); } catch (e) {
+      console.error(e); if (t !== step) return; const p = page(), left = Object.values(PW.kinds).filter((k) => k.from <= PW.save.age && k.area !== 'make' && !k.ears && !p.plan.includes(k.id));
+      if (tries > 5) return home(); p.plan[p.got.length] = left[Math.floor(Math.random() * left.length)].id; play(undefined, tries + 1);
+    }
+  }
+  async function puzzle(chosen) {
     const p = page(), slot = p.got.length, id = chosen && PW.kinds[chosen] ? chosen : p.plan[slot], kind = PW.kinds[id], k = record(id);
     const level = PW.clamp(Math.round(k.at) + (chosen ? 0 : slot === 0 ? -1 : slot === PAGE - 1 ? 1 : 0), 1, 10);
     const t = show('puzzle'); row(); slide('in'); PW.audio.play('page');
     // the first puzzle of its kind, or of a new chapter: the hand shows how it goes
     if (!((k.seen >> PW.chapter(kind, level)) & 1)) { await example(kind, t, level); if (t !== step) return; slide('in'); PW.audio.play('page'); }
-    const puzzle = kind.make(level, PW.random(Math.random() * 4e9)); puzzle.level = level;
+    const task = kind.make(level, PW.random(Math.random() * 4e9)); task.level = level;
     let gold = 0;
-    const solving = PW.sheet.open(kind, puzzle, {
-      // it counts from the moment it is solved, even if the child goes home at once
-      solved(r) { const better = learn(id, level, r); gold = kind.area !== 'make' && !r.helped && (slot === PAGE - 1 || better) ? 1 : 0; p.got.push(gold); if (r.art) p.art = r.art; PW.keep(); },
+    const solving = PW.sheet.open(kind, task, {
+      // it counts from the moment it is solved, even if the child goes home at once. A golden one was the last of its page or harder than ever before (at most two of these on a page)
+      solved(r) { const better = learn(id, level, r); gold = kind.area !== 'make' && !r.helped && (slot === PAGE - 1 || (better && p.got.filter(Boolean).length < 2)) ? 1 : 0; p.got.push(gold); if (r.art) p.art = r.art; PW.keep(); },
     });
-    if (!kind.quiet) PW.audio.say(kind.say ? kind.say(puzzle) : kind.line);
+    if (!kind.quiet) PW.audio.say(kind.say ? kind.say(task) : kind.line);
     offer(false);
     const r = await solving; if (t !== step) return;
     clearTimeout(idle); app.classList.remove('offer');
@@ -171,7 +188,7 @@
 
   function shelf() {
     show('shelf'); const box = $('#shelf'), all = PW.save.shelf;
-    box.replaceChildren(...all.map((p, i) => { const b = h('button', { type: 'button', 'aria-label': `Book ${i + 1}: ${p.world}` }, p.pic ? h('img', { src: p.pic, alt: '' }) : icon('shelf')); b.addEventListener('click', () => look(p)); return b; }).reverse());
+    box.replaceChildren(...all.map((p, i) => { const b = h('button', { type: 'button', 'aria-label': `Book ${i + 1}: ${p.world}` }, p.pic ? h('img', { src: p.pic, alt: '' }) : PW.flatBook(p)); b.addEventListener('click', () => look(p)); return b; }).reverse());
   }
   function look(p) {
     show('look'); looking = p; night = true; $('#b-night').replaceChildren(icon('sun')); book(p, PAGE, true); PW.audio.whole(p.world);

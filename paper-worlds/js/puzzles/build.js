@@ -12,10 +12,8 @@
   let last = 0;
   /** clip paths need names that nobody else has, also when two puzzles are open one after the other */
   const unique = (name) => `${name}-${++last}`;
-  /** the drawing, exactly as big as the sheet */
-  const room = (ui) => ui.stage(ui.room.w || 900, ui.room.h || 560);
-  /** the biggest size for which everything has room */
-  const biggest = (from, to, fits) => { let k = from; while (k > to && !fits(k)) k -= 1; return k; };
+  /** the biggest size for which everything has room; 0: not even the smallest one has (then ui.fitted takes a bigger sheet and draws it smaller) */
+  const biggest = (from, to, fits) => { let k = from; while (k >= to && !fits(k)) k -= 1; return k >= to ? k : 0; };
 
   /* ================================================================== the cubes */
   /* the faces of a cube: 0 nothing yet, 1 blue, 2 yellow, 3 to 6 halves: the blue corner is above left, above right, below right, below left */
@@ -56,8 +54,11 @@
       return '';
     },
     view(p, ui) {
-      const svg = room(ui), { w: W, h: H } = svg, { w, h, goal } = p, wide = ui.wide, SMALL = wide ? 0.58 : 0.7, M = 12, between = PW.clamp(Math.min(W, H) * 0.06, 18, 44), gap = (c) => Math.max(5, c * 0.045), big = (n, c) => n * c + (n - 1) * gap(c) + 2 * M, small = (n, c) => n * Math.round(c * SMALL) + 2 * M;
-      const c = biggest(220, 40, (q) => (wide ? big(w, q) + small(w, q) + between <= W && big(h, q) <= H : big(w, q) <= W && big(h, q) + small(h, q) + between <= H)), q = gap(c), m = Math.round(c * SMALL), tw = big(w, c), th = big(h, c), mw = small(w, c), mh = small(h, c);
+      const { w, h, goal } = p, wide = ui.wide, SMALL = wide ? 0.58 : 0.7, M = 12, gap = (c) => Math.max(5, c * 0.045), big = (n, c) => n * c + (n - 1) * gap(c) + 2 * M, small = (n, c) => n * Math.round(c * SMALL) + 2 * M;
+      const { W, H, c, between } = ui.fitted((W, H) => {
+        const between = PW.clamp(Math.min(W, H) * 0.06, 18, 44), c = biggest(220, 40, (q) => (wide ? big(w, q) + small(w, q) + between <= W && big(h, q) <= H : big(w, q) <= W && big(h, q) + small(h, q) + between <= H)); return c && { c, between };
+      });
+      const svg = ui.stage(W, H), q = gap(c), m = Math.round(c * SMALL), tw = big(w, c), th = big(h, c), mw = small(w, c), mh = small(h, c);
       const mx = wide ? (W - tw - mw - between) / 2 : (W - mw) / 2, my = wide ? (H - mh) / 2 : (H - th - mh - between) / 2, tx = wide ? mx + mw + between : (W - tw) / 2, ty = wide ? (H - th) / 2 : my + mh + between;
 
       /* the model: one picture; all blue parts are one path, so that nothing shows where two cubes meet */
@@ -89,6 +90,8 @@
         });
         if (no !== b.no) return; b.box.replaceChildren(art(f)); b.turning = false; ready();
       }
+      const K = ui.anew(); K.tell = () => ({ faces: cubes.map((b) => b.face), lined: lines.getAttribute('opacity') > 0 }); K.busy = () => over || cubes.some((b) => b.turning);
+      if (K.was) { cubes.forEach((b, i) => { b.face = K.was.faces[i]; b.box.replaceChildren(art(b.face)); }); if (K.was.lined) lines.setAttribute('opacity', 1); }
       const wrong = () => cubes.filter((b) => b.face !== goal[b.i]);
       /** all right: the cubes move together and become one picture like the model */
       async function ready() {
@@ -102,8 +105,13 @@
         clue(n) {
           const bad = wrong(), started = bad.filter((b) => b.face); if (!bad.length) return false;
           if (n === 1 && started.length) { started.forEach((b) => ui.ring(b.el, { pad: 1, r: 12 })); return true; }
-          if (n === 2 && !p.lines) { ui.tween(500, (t) => lines.setAttribute('opacity', t)); return true; }
-          ui.ring(spot[bad[0].i], { pad: 2, r: 6, ms: 3200 }); ui.ring(bad[0].el, { pad: 1, r: 12, ms: 3200 }); return true;                       // this place there is this cube here
+          if (n === 2 && !(lines.getAttribute('opacity') > 0)) { ui.tween(500, (t) => lines.setAttribute('opacity', t)); return true; }
+          const { i, el } = bad[0]; ui.ring(spot[i], { pad: 2, r: 6, ms: 3200 }); ui.ring(el, { pad: 1, r: 12, ms: 3200 });                          // this place there is this cube here
+          if (n > 1) {                                                                                                                       // and for a moment nothing else is there
+            const [x, y, W, H] = [mx + M, my + M, w * m, h * m], veil = s('path', { d: `M${x} ${y}h${W}v${H}h${-W}ZM${x + (i % w) * m} ${y + Math.floor(i / w) * m}v${m}h${m}v${-m}Z`, fill: '#eff3f1', opacity: 0.86, 'pointer-events': 'none' }), others = cubes.filter((b) => b.i !== i); svg.append(veil);
+            others.forEach((b) => b.el.classList.add('dim')); ui.wait(3200).then(() => { veil.remove(); others.forEach((b) => b.el.classList.remove('dim')); });
+          }
+          return true;
         },
       };
     },
@@ -285,20 +293,23 @@
       return '';
     },
     view(p, ui) {
-      const svg = room(ui), { w: W, h: H } = svg, wide = ui.wide, all = cutUp(p.cuts), boxes = all.map(box), n = all.length, turning = p.turns.some(Boolean), E = 9, between = PW.clamp(Math.min(W, H) * 0.045, 14, 34), R = PW.random(n * 7 + p.order[0]), orders = [p.order, ...range(40, () => R.shuffle(p.order))];
+      const wide = ui.wide, all = cutUp(p.cuts), boxes = all.map(box), n = all.length, turning = p.turns.some(Boolean), E = 9, R = PW.random(n * 7 + p.order[0]), orders = [p.order, ...range(40, () => R.shuffle(p.order))];
       /* the pieces lie in rows beside the frame (on a phone below it), and everything is as big as possible */
-      let lying = null;
-      const F = biggest(Math.min(460, W - 2 * E, H - 2 * E), 90, (f) => {
-        const k = f / 100, left = wide ? f + 2 * E + between : 0, top = wide ? 0 : f + 2 * E + between, rw = W - left, rh = H - top, gap = n < 5 ? 28 : wide ? 20 : 14, size = boxes.map((b, i) => (p.turns[i] % 2 ? [b.h * k, b.w * k] : [b.w * k, b.h * k]));
-        for (const order of orders) {
-          const rows = [[]]; let x = 0; for (const i of order) { if (x + size[i][0] > rw && x) { rows.push([]); x = 0; } rows[rows.length - 1].push(i); x += size[i][0] + gap; }
-          const high = rows.map((r) => Math.max(...r.map((i) => size[i][1]))), sum = high.reduce((a, b) => a + b, 0), broad = rows.map((r) => r.reduce((a, i) => a + size[i][0], 0)); if (sum + gap * (rows.length - 1) > rh || rows.some((r, a) => broad[a] + gap * (r.length - 1) > rw)) continue;
-          lying = []; const dy = PW.clamp((rh - sum) / (rows.length + 1), gap, 60); let y = top + (rh - sum - dy * (rows.length - 1)) / 2; if (!wide) y = Math.min(y, top + dy);
-          rows.forEach((r, a) => { const dx = PW.clamp((rw - broad[a]) / (r.length + 1), gap, 60); let u = left + (rw - broad[a] - dx * (r.length - 1)) / 2; for (const i of r) { lying[i] = [u + size[i][0] / 2, y + high[a] / 2]; u += size[i][0] + dx; } y += high[a] + dy; });
-          return true;
-        }
-        return false;
-      });
+      const { W, H, F, lying } = ui.fitted((W, H) => {
+        const between = PW.clamp(Math.min(W, H) * 0.045, 14, 34); let lying = null;
+        const F = biggest(Math.min(460, W - 2 * E, H - 2 * E), 90, (f) => {
+          const k = f / 100, left = wide ? f + 2 * E + between : 0, top = wide ? 0 : f + 2 * E + between, rw = W - left, rh = H - top, gap = n < 5 ? 28 : wide ? 20 : 14, size = boxes.map((b, i) => (p.turns[i] % 2 ? [b.h * k, b.w * k] : [b.w * k, b.h * k]));
+          for (const order of orders) {
+            const rows = [[]]; let x = 0; for (const i of order) { if (x + size[i][0] > rw && x) { rows.push([]); x = 0; } rows[rows.length - 1].push(i); x += size[i][0] + gap; }
+            const high = rows.map((r) => Math.max(...r.map((i) => size[i][1]))), sum = high.reduce((a, b) => a + b, 0), broad = rows.map((r) => r.reduce((a, i) => a + size[i][0], 0)); if (sum + gap * (rows.length - 1) > rh || rows.some((r, a) => broad[a] + gap * (r.length - 1) > rw)) continue;
+            lying = []; const dy = PW.clamp((rh - sum) / (rows.length + 1), gap, 60); let y = top + (rh - sum - dy * (rows.length - 1)) / 2; if (!wide) y = Math.min(y, top + dy);
+            rows.forEach((r, a) => { const dx = PW.clamp((rw - broad[a]) / (r.length + 1), gap, 60); let u = left + (rw - broad[a] - dx * (r.length - 1)) / 2; for (const i of r) { lying[i] = [u + size[i][0] / 2, y + high[a] / 2]; u += size[i][0] + dx; } y += high[a] + dy; });
+            return true;
+          }
+          return false;
+        });
+        return lying && { F, lying };
+      }), svg = ui.stage(W, H);
       const k = F / 100, fx = wide ? E : (W - F) / 2, fy = wide ? (H - F) / 2 : E, near = F * (n < 3 ? 0.3 : n < 5 ? 0.24 : 0.18), picture = (x, y) => PW.pic(p.pic, x, y, (F * 32) / 29), spots = boxes.map((b) => [fx + b.x * k, fy + b.y * k]);
 
       /* the frame and what is seen in it: the pale picture, its outline, or nothing */
@@ -334,12 +345,15 @@
       }
       async function settle(q) {
         const on = document.activeElement, keys = (on === q.hit || on === places[q.i]) && on.matches(':focus-visible');
-        q.placed = true; if (picked === q) choose(null); ui.off(q.hit); ui.off(places[q.i]); if (keys) open()[0]?.hit.focus(); if (!(await glide(q, ...spots[q.i], 170))) return;
+        stays(q); if (picked === q) choose(null); if (keys) open()[0]?.hit.focus(); if (!(await glide(q, ...spots[q.i], 170))) return;
         ui.snd('put'); q.shade.remove(); below.append(q.el); if (over || parts.some((o) => !o.placed || o.busy)) return;
         // the picture is whole again: the cuts disappear
         over = true; ui.lock(true); const whole = s('g', { opacity: 0 }, PW.rect(fx, fy, F, F, 3, 'white'), picture(fx + F / 2, fy + F / 2)); svg.append(whole); await ui.wait(160); await ui.tween(520, (t) => whole.setAttribute('opacity', t)); ui.lock(false); ui.done(1100);
       }
       const open = () => p.order.map((i) => parts[i]).filter((q) => !q.placed);
+      function stays(q) { q.placed = true; ui.off(q.hit); ui.off(places[q.i]); }
+      const K = ui.anew(); K.tell = () => parts.map((q) => ({ placed: q.placed, angle: q.goal % 360, there: Math.hypot(q.x - spots[q.i][0], q.y - spots[q.i][1]) < near })); K.busy = () => over || parts.some((q) => q.busy || q.goal !== q.angle);
+      if (K.was) K.was.forEach((o, i) => { const q = parts[i]; q.angle = q.goal = o.angle; if (o.placed || o.there) [q.x, q.y] = spots[i]; if (o.placed) { stays(q); q.shade.remove(); below.append(q.el); } show(q); });
       return {
         next: () => { if (over || parts.some((q) => q.busy || q.goal !== q.angle)) return { wait: true }; const q = picked || open()[0]; return !q ? { wait: true } : q.angle ? { tap: q.hit } : { drag: q.hit, to: { x: spots[q.i][0], y: spots[q.i][1] } }; },
         clue(no) {
@@ -419,14 +433,16 @@
       return '';
     },
     view(p, ui) {
-      const svg = room(ui), { w: W, h: H } = svg, n = p.n, wide = ui.wide, L = linesOf(n), bw = n > 3 ? n / 2 : 3, bh = n > 3 ? 2 : 3, B = n > 3 ? 9 : 0, M = 5, cols = wide ? (n === 6 ? 2 : 1) : n === 6 ? 3 : n, rows = Math.ceil(n / cols), G = 12, K = wide || n === 6 ? 1 : 0.94;
-      const gw = (c) => n * c + (n / bw - 1) * B + 2 * M, gh = (c) => n * c + (n / bh - 1) * B + 2 * M, pc = (c) => PW.clamp(c, wide ? 60 : 72, 104) * K, between = PW.clamp(Math.min(W, H) * 0.07, 20, 56);
-      const c = biggest(n === 3 ? 140 : 126, 40, (q) => (wide ? gw(q) + between + cols * pc(q) + (cols - 1) * G <= W && gh(q) <= H && rows * pc(q) + (rows - 1) * G <= H : gw(q) <= W && gh(q) + between + rows * pc(q) + (rows - 1) * G <= H && cols * pc(q) + (cols - 1) * G <= W));
+      const n = p.n, wide = ui.wide, L = linesOf(n), bw = n > 3 ? n / 2 : 3, bh = n > 3 ? 2 : 3, B = n > 3 ? 9 : 0, M = 5, cols = wide ? (n === 6 || (n === 4 && ui.room.h < 330) ? 2 : 1) : n === 6 ? 3 : n, rows = Math.ceil(n / cols), G = 12, K = wide || n === 6 ? 1 : 0.94;
+      const gw = (c) => n * c + (n / bw - 1) * B + 2 * M, gh = (c) => n * c + (n / bh - 1) * B + 2 * M, pc = (c) => PW.clamp(c, wide ? 60 : 72, 104) * K;
+      const { W, H, c, between } = ui.fitted((W, H) => {
+        const between = PW.clamp(Math.min(W, H) * 0.07, 20, 56), c = biggest(n === 3 ? 140 : 126, 34, (q) => (wide ? gw(q) + between + cols * pc(q) + (cols - 1) * G <= W && gh(q) <= H && rows * pc(q) + (rows - 1) * G <= H : gw(q) <= W && gh(q) + between + rows * pc(q) + (rows - 1) * G <= H && cols * pc(q) + (cols - 1) * G <= W)); return c && { c, between };
+      }), svg = ui.stage(W, H);
       const P = pc(c), tw = gw(c), th = gh(c), pw = cols * P + (cols - 1) * G, ph = rows * P + (rows - 1) * G, x0 = wide ? (W - tw - between - pw) / 2 : (W - tw) / 2, y0 = wide ? (H - th) / 2 : (H - th - between - ph) / 2, px = wide ? x0 + tw + between : (W - pw) / 2, py = wide ? (H - ph) / 2 : y0 + th + between;
       const at = (i) => { const x = i % n, y = Math.floor(i / n); return [x0 + M + x * c + Math.floor(x / bw) * B + c / 2, y0 + M + y * c + Math.floor(y / bh) * B + c / 2]; }, art = (v, x, y, size) => (p.things ? PW.shape(p.things[v][0], p.things[v][1], x, y, size * 0.7) : PW.text(v + 1, x, y, size * 0.62));
 
       /* the boxes are white cards, the open fields are hollows in them */
-      const light = g(), above = g(), soil = [], things = [], f = p.start.slice(), mine = p.start.map((v) => v === null);
+      const light = g(), above = g(), soil = [], things = [], keep = ui.anew(), f = keep.was || p.start.slice(), mine = p.start.map((v) => v === null);
       for (let y = 0; y < n / bh; y++) for (let x = 0; x < n / bw; x++) svg.append(PW.field(x0 + x * (bw * c + B), y0 + y * (bh * c + B), bw * c + 2 * M, bh * c + 2 * M));
       svg.append(light); const inner = []; for (let i = 0; i < n * n; i++) { const [x, y] = at(i); if (i % bw && i % n) inner.push(`M${x - c / 2} ${y - c / 2 + 7}V${y + c / 2 - 7}`); if (Math.floor(i / n) % bh) inner.push(`M${x - c / 2 + 7} ${y - c / 2}H${x + c / 2 - 7}`); } svg.append(PW.line(inner.join(''), 'shade', 2.5));
       let chosen = null, held = null, busy = 0, over = false, dimmed = [], why = null;
@@ -441,6 +457,7 @@
 
       /** draws what lies in a field */
       function show(i, v) { things[i]?.remove(); things[i] = null; if (v === null) return; const [x, y] = at(i); things[i] = g(x, y, 1, 0, art(v, 0, 0, c)); things[i].setAttribute('pointer-events', 'none'); svg.insertBefore(things[i], above); }
+      keep.tell = () => f; keep.busy = () => over || busy; if (keep.was) f.forEach((v, i) => { if (mine[i]) show(i, v); });
       function choose(i) { if (chosen !== null) soil[chosen].setAttribute('stroke', '#e3eae9'); chosen = i; if (i !== null) soil[i].setAttribute('stroke', '#f0a51e'); if (dimmed.length) { dimmed.forEach((v) => pad[v].e.classList.remove('dim')); dimmed = []; } }
       function take(v) { if (held !== null) { pad[held].r.setAttribute('stroke', PW.TINT.line); pad[held].r.setAttribute('stroke-width', 2); } held = v; if (v !== null) { pad[v].r.setAttribute('stroke', '#f0a51e'); pad[v].r.setAttribute('stroke-width', 5); ui.snd('take'); } }
       /* first the field and then the thing, or first the thing and then the field: both work. A second press takes an own thing out again */

@@ -126,9 +126,11 @@
       const buf = await clip(id); if (speaking !== me) return;
       await new Promise((ok) => {
         me.end = ok;
-        if (buf) { const s = me.src = ctx.createBufferSource(); s.buffer = buf; s.connect(voice); s.onended = ok; s.start(); setTimeout(ok, buf.duration * 1000 + 400); }
-        else if (window.speechSynthesis && PW.LINES[id]) { const u = new SpeechSynthesisUtterance(PW.LINES[id]); u.lang = 'en-US'; u.rate = 0.8; me.tts = true; u.onend = u.onerror = ok; speechSynthesis.speak(u); setTimeout(ok, 6000); }
-        else ok();
+        try {
+          if (buf) { const s = me.src = ctx.createBufferSource(); s.buffer = buf; s.connect(voice); s.onended = ok; s.start(); setTimeout(ok, buf.duration * 1000 + 400); }
+          else if (window.speechSynthesis && PW.LINES[id]) { const u = new SpeechSynthesisUtterance(PW.LINES[id]); u.lang = 'en-US'; u.rate = 0.8; me.tts = true; u.onend = u.onerror = ok; speechSynthesis.speak(u); setTimeout(ok, 6000); }
+          else ok();
+        } catch (e) { console.error(e); ok(); }
       });
       if (speaking !== me) return;
     }
@@ -140,10 +142,11 @@
     if (document.hidden) { hush(); still(); if (ctx) ctx.suspend().catch(() => {}); } else if (ctx) ctx.resume().catch(() => {});
   });
 
-  /** every line that can be spoken: id -> text. The puzzle files add theirs. */
+  /** the game never stops because a device cannot make a sound: the error is only reported */
+  const safe = (fn) => (...a) => { try { const r = fn(...a); return r && r.catch ? r.catch((e) => console.error(e)) : r; } catch (e) { console.error(e); return undefined; } };
   PW.audio = {
-    unlock, say, hush, phrase, whole, still,
-    play(name, x) { if (on() && SOUNDS[name]) SOUNDS[name](x); },
+    unlock: safe(unlock), say: safe(say), hush: safe(hush), phrase: safe(phrase), whole: safe(whole), still: safe(still),
+    play: safe((name, x) => { if (on() && SOUNDS[name]) SOUNDS[name](x); }),
     get talking() { return !!speaking; },
     get state() { return ctx ? ctx.state : 'none'; },
   };

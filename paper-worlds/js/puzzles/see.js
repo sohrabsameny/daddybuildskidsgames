@@ -246,7 +246,7 @@
       /** the paper opens again, fold after fold, and the holes double */
       const opening = async (until, ms) => { let l = p.holes; for (let i = n - 2; i >= until; i--) { l = p.mode === 'cut' ? l : tidy(l.concat(l.map((q) => [...back(q, folds[i][0]), q[2]]))); final.replaceChildren(s('path', { d: d(SHEET), fill: 'none', stroke: PW.TINT.line, 'stroke-width': 2, 'stroke-dasharray': '5 5' }), PW.cut(d(st[i]), i ? BACK : FRONT), ...(p.mode === 'cut' ? [g(50, 50, 0.52, 0, PW.cut(PW.SHAPES[p.shape], '#fff', { flat: true, stroke: '#2c7d6f', width: 3 }))] : holeArt(l)), PW.line('', 'ink')); ui.snd('fold'); await ui.wait(ms); } };
       return ui.choice({
-        ask: { w: per * 128 - 28, h: rows * 112 - 12, draw }, card: { w: 100, h: 100 }, cards: p.cards.map((c) => () => card(c)), answer: p.answer, gap: { x: at(n)[0] + 50, y: at(n)[1] + 50 }, side: ui.wide ? false : undefined,
+        ask: { w: per * 128 - 28, h: rows * 112 - 12, draw }, card: { w: 100, h: 100 }, cards: p.cards.map((c) => () => card(c)), answer: p.answer, gap: { x: at(n)[0] + 50, y: at(n)[1] + 50 }, side: ui.wide ? false : undefined, turns: true,
         async miss() { if (n < 3) return; await opening(n - 2, 1500); final.replaceChildren(...last()); }, after: () => opening(0, 420),
         clue: async () => { for (const e of step) { ui.ring(e, { ms: 1300, pad: 3 }); ui.snd('fold'); await ui.wait(1400); } },
         clue2: (ask) => { if (p.mode === 'punch') ask.parentNode.querySelectorAll('.card svg').forEach((e) => folds.forEach((f, i) => e.append(crease(f[0], st[i]) || ''))); },
@@ -313,12 +313,15 @@
         for (const m of move) { m.e.querySelectorAll('path')[1].setAttribute('stroke', '#fff'); m.e.querySelectorAll('path')[1].setAttribute('stroke-width', 2.4); ui.snd('take'); await ui.tween(620, (t) => m.e.setAttribute('transform', PW.move(PW.lerp(m.x, m.tx, t), PW.lerp(m.y, m.ty, t), 1, m.r * (1 - t)))); ui.snd('put'); }
         ui.lock(false); ui.done();
       }
-      const v = PW.sheet.current || { locked: 0 }; let gone = 0;
+      const v = PW.sheet.current || { locked: 0 }, K = ui.anew(); let gone = 0;
+      const lay = (e) => { e.classList.add('dim'); ui.off(e); };
+      if (K.was) { K.was.away.forEach((i) => lay(cards[i])); gone = K.was.gone; on = K.was.on; mark(); }
+      K.tell = () => ({ on, gone, away: range(n).filter((i) => cards[i].classList.contains('dim')) });
       return {
         next: () => { if (over) return null; const bad = on.find((i) => !p.answer.includes(i)); return bad !== undefined ? { tap: cards[bad] } : { tap: cards[p.answer.find((i) => !on.includes(i))] }; },
         clue(q) {
           if (q === 1) { const c = p.pieces[p.answer[0]].c, e = s('path', { d: outline(c.map(tri), U, -ox / U, -oy / U), fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-dasharray': '8 6', 'stroke-linejoin': 'round' }); st.append(e); ui.wait(5000).then(() => e.remove()); return true; }
-          const bad = cards.filter((e, i) => !p.answer.includes(i) && !e.classList.contains('dim')); if (!bad.length || gone++) return false; on = []; mark(); for (const e of bad.slice(0, Math.ceil(bad.length / 2))) { e.classList.add('dim'); ui.off(e); } return true;
+          const bad = cards.filter((e, i) => !p.answer.includes(i) && !e.classList.contains('dim')); if (!bad.length || gone++) return false; on = []; mark(); bad.slice(0, Math.ceil(bad.length / 2)).forEach(lay); return true;
         },
       };
     },

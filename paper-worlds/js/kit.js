@@ -138,7 +138,7 @@
 
   /* ------------------------------------------- what the game remembers (only on this device) */
   const KEY = 'paper-worlds';
-  const fresh = () => ({ v: 1, age: 0, sound: true, voice: true, kinds: {}, page: null, shelf: [], pages: 0 });
+  const fresh = () => ({ v: 1, age: 0, sound: true, voice: true, kinds: {}, page: null, shelf: [], pages: 0, run: 0 });
   PW.save = fresh();
   PW.load = () => {
     let d = null;
@@ -148,6 +148,7 @@
       if (Number.isInteger(d.age) && d.age >= 4 && d.age <= 10) s.age = d.age;
       s.sound = d.sound !== false; s.voice = d.voice !== false;
       if (Number.isInteger(d.pages) && d.pages >= 0) s.pages = d.pages;
+      if (Number.isInteger(d.run)) s.run = PW.clamp(d.run, -99, 99);
       if (d.kinds && typeof d.kinds === 'object') for (const id in PW.kinds) {
         const k = d.kinds[id];
         if (k && typeof k === 'object') s.kinds[id] = { at: PW.clamp(+k.at || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), last: Math.max(0, +k.last || 0), seen: k.seen | 0 };

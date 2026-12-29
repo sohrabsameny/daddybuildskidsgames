@@ -52,7 +52,9 @@
     ground: '#e9dccb', sky: '#fbccc0', nightSky: '#2b2f66',
     printGround(g, w, h, c) {
       const r = PW.random(3); g.lineWidth = 0.008; g.lineJoin = 'round';
-      for (let j = 0, y = 0; y < h; j++) { const q = 0.075 + j * 0.0035; for (let x = -r.f() * 0.2; x < w;) { const b = q * (1.5 + r.f() * 0.8); g.fillStyle = c(['#e4d5c2', '#eee3d4', '#e9dccb'][r.int(0, 2)]); g.beginPath(); g.roundRect(x + 0.006, y + 0.006, b - 0.012, q - 0.012, 0.018); g.fill(); g.strokeStyle = c('#dccbb6'); g.stroke(); x += b; } y += q; }
+      // roundRect() is missing in older browsers
+      const stone = (x, y, a, b, q) => { g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + a, y, x + a, y + b, q); g.arcTo(x + a, y + b, x, y + b, q); g.arcTo(x, y + b, x, y, q); g.arcTo(x, y, x + a, y, q); g.closePath(); };
+      for (let j = 0, y = 0; y < h; j++) { const q = 0.075 + j * 0.0035; for (let x = -r.f() * 0.2; x < w;) { const b = q * (1.5 + r.f() * 0.8); g.fillStyle = c(['#e4d5c2', '#eee3d4', '#e9dccb'][r.int(0, 2)]); stone(x + 0.006, y + 0.006, b - 0.012, q - 0.012, 0.018); g.fill(); g.strokeStyle = c('#dccbb6'); g.stroke(); x += b; } y += q; }
     },
     printSky(g, w, h, c, tone = '#fddfd4') {
       const cloud = (x, y, s) => { g.beginPath(); g.moveTo(x - 0.5 * s, y); g.bezierCurveTo(x - 0.62 * s, y - 0.16 * s, x - 0.4 * s, y - 0.24 * s, x - 0.3 * s, y - 0.16 * s); g.bezierCurveTo(x - 0.22 * s, y - 0.36 * s, x + 0.06 * s, y - 0.34 * s, x + 0.1 * s, y - 0.18 * s); g.bezierCurveTo(x + 0.24 * s, y - 0.28 * s, x + 0.4 * s, y - 0.18 * s, x + 0.36 * s, y - 0.09 * s); g.bezierCurveTo(x + 0.48 * s, y - 0.1 * s, x + 0.52 * s, y, x + 0.44 * s, y); g.closePath(); g.fill(); };

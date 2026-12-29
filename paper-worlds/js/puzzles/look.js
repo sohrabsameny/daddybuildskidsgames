@@ -73,15 +73,18 @@
     },
     view(p, ui) {
       const K = ui.anew(); let at = K.at || p.given, ring = null;
-      const { w: W, h: H } = ui.room, svg = ui.stage(W, H), n = p.key.length, m = p.list.length, tall = 1.78, gap = clamp(Math.min(W, H) * 0.028, 9, 18);
+      const n = p.key.length, m = p.list.length, tall = 1.78;
       /** the key on top, then the rows, then the signs to press; or key and signs on the left and the rows beside them. The arrangement where the smallest of the three is biggest wins */
-      let P = null;
-      for (const part of [0, 0.36, 0.42, 0.48, 0.53]) for (const lines of [1, 2]) for (let kw = 38; kw <= 116; kw += 6) for (let pb = 52; pb <= 106; pb += 6) {
-        const w = part ? W * part : W, cols = Math.ceil(n / lines), kh = kw * tall + 20, ph = pb * lines + 10 * (lines - 1), free = H - kh - ph; if (n * kw + (n - 1) * 6 + 20 > w || cols * (pb + 10) - 10 > w || free < gap * 2 || (lines > 1 && n < 5)) continue;
-        const box = part ? [w + gap * 1.5, 0, W - w - gap * 1.5, H] : [0, kh + gap, W, free - gap * 2]; if (box[3] < 80) continue;
-        const rows = PW.spread(m, ...box, { ratio: 1 / tall, gap: Math.min(10, gap), max: 116 }), v = Math.min(kw * 1.12, rows.w, pb) + 0.04 * (kw + rows.w + pb);
-        if (!P || v > P.v) P = { v, w, kw, kh, cols, pb, rows, top: part ? (free - gap * 2) / 2 : 0, y: part ? (free + gap * 2) / 2 + kh : H - ph };
-      }
+      const P = ui.fitted((W, H) => {
+        const gap = clamp(Math.min(W, H) * 0.028, 9, 18); let best = null;
+        for (const part of [0, 0.36, 0.42, 0.48, 0.53]) for (const lines of [1, 2]) for (let kw = 26; kw <= 116; kw += 6) for (let pb = 40; pb <= 106; pb += 6) {
+          const w = part ? W * part : W, cols = Math.ceil(n / lines), kh = kw * tall + 20, ph = pb * lines + 10 * (lines - 1), free = H - kh - ph; if (n * kw + (n - 1) * 6 + 20 > w || cols * (pb + 10) - 10 > w || free < gap * 2 || (lines > 1 && n < 5)) continue;
+          const box = part ? [w + gap * 1.5, 0, W - w - gap * 1.5, H] : [0, kh + gap, W, free - gap * 2]; if (box[3] < 56) continue;
+          const rows = PW.spread(m, ...box, { ratio: 1 / tall, gap: Math.min(10, gap), max: 116 }), v = Math.min(kw * 1.12, rows.w, pb) + 0.04 * (kw + rows.w + pb);
+          if (!best || v > best.v) best = { v, w, kw, kh, cols, pb, rows, top: part ? (free - gap * 2) / 2 : 0, y: part ? (free + gap * 2) / 2 + kh : H - ph };
+        }
+        return best;
+      }), svg = ui.stage(P.W, P.H);
       /** a thing with its sign below it, or with an empty place */
       const pair = (x, y, w, art, name) => {
         const h = w * tall, low = h * 0.265, hole = s('rect', { x: -w * 0.4, y: low - h * 0.185, width: w * 0.8, height: h * 0.37, rx: 9, fill: 'none', stroke: PW.TINT.grey, 'stroke-width': 3, 'stroke-dasharray': '7 7', opacity: name ? 0 : 1 }), top = draw(art, 0, -h * 0.22, w * 0.76);

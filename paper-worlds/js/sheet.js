@@ -24,14 +24,15 @@
   const frame = (fn) => (document.hidden || PW.speed > 5 ? setTimeout(() => fn(performance.now()), 16) : requestAnimationFrame(fn));
   function wait(v, ms) { return new Promise((ok) => setTimeout(() => { if (v.alive) ok(); }, ms / PW.speed)); }
   function tween(v, ms, fn, ease = PW.ease.inOut) {
-    ms = Math.max(1, (PW.calm ? Math.min(ms, 160) : ms) / PW.speed);
+    // who does not want much movement gets a short one; when something is shown, the rest of the time passes quietly, so that nothing has to be remembered faster
+    const rest = PW.calm && (v.locked || v.demo) ? Math.max(0, ms - 160) / PW.speed : 0; ms = Math.max(1, (PW.calm ? Math.min(ms, 160) : ms) / PW.speed);
     return new Promise((ok) => {
       const t0 = performance.now();
       const step = (now) => {
         if (!v.alive) return;
         const t = PW.clamp((now - t0) / ms, 0, 1);
         fn(ease(t), t);
-        if (t < 1) frame(step); else ok();
+        if (t < 1) frame(step); else if (rest) setTimeout(ok, rest); else ok();
       };
       step(t0);
     });
@@ -96,7 +97,7 @@
     if (d) {
       e.preventDefault();
       if (V.arrows && V.arrows(d[0], d[1])) return;
-      const all = [...V.targets].filter(([el, r]) => r.tap && el.isConnected && !el.classList.contains('no') && el.getAttribute('tabindex') !== '-1').map(([el]) => ({ el, ...mid(el) }));
+      const all = [...V.targets].filter(([el, r]) => r.tap && el.isConnected && !el.classList.contains('no') && el.getAttribute('tabindex') === '0').map(([el]) => ({ el, ...mid(el) }));
       const now = f ? { el: f[0], ...mid(f[0]) } : null;
       if (!now) { all[0]?.el.focus(); return; }
       let best = null, score = Infinity;
@@ -120,8 +121,8 @@
       alive: () => v.alive,
       wait: (ms) => wait(v, ms),
       tween: (ms, fn, ease) => tween(v, ms, fn, ease),
-      /** while something is shown (a row of numbers, a jumping frog) the sheet does not listen */
-      lock(on) { v.locked = Math.max(0, v.locked + (on ? 1 : -1)); field.classList.toggle('locked', v.locked > 0); },
+      /** while something is shown (a row of numbers, a jumping frog) the sheet does not listen, and what a finger holds goes back */
+      lock(on) { if (on && active && !active.byHand && active.v === v) letGo(); v.locked = Math.max(0, v.locked + (on ? 1 : -1)); field.classList.toggle('locked', v.locked > 0); },
       say: (...ids) => (v.demo && !v.voiced ? Promise.resolve() : PW.audio.say(ids.flat())),
       hush: () => PW.audio.hush(),
       snd: (name, x) => PW.audio.play(name, x),
@@ -131,6 +132,8 @@
         const e = s('svg', { class: 'stage', viewBox: `0 0 ${w} ${h2}`, preserveAspectRatio: 'xMidYMid meet' });
         e.w = w; e.h = h2; field.append(e); v.stage = e; return e;
       },
+      /** looks for an arrangement: find(w, h) gives it, or nothing when there is no room for it. Then it is made for a bigger sheet and everything is drawn a little smaller */
+      fitted(find) { const w = ui.room.w || 900, h = ui.room.h || 560; for (let k = 1; k < 9; k *= 1.08) { const found = find(w * k, h * k); if (found) return { ...found, W: w * k, H: h * k }; } return null; },
       /** makes an element react to a tap (and to Enter / Space) */
       tap(el, fn, o = {}) {
         const r = v.targets.get(el) || {}; r.tap = () => { if (!v.over) fn(el); }; r.svg = r.svg || el.ownerSVGElement || v.stage;
@@ -174,18 +177,21 @@
         svg.append(e); if (o.ms !== 0) setTimeout(() => e.remove(), (o.ms || 2600) / PW.speed); return e;
       },
       /**
-       * For views that are drawn in pixels: when the device is turned, the sheet gets another form and things that were big enough
-       * for a finger would shrink. So the puzzle is laid out anew as soon as nothing is being shown. The returned object belongs to
-       * the puzzle: what a view writes into it (which bugs are found) is still there afterwards.
+       * When the device is turned, the sheet gets another form, and things that were big enough for a finger would shrink. So the
+       * puzzle is laid out anew as soon as nothing is being shown and no finger holds anything. The returned object belongs to the
+       * puzzle: what a view writes into it (which bugs are found) is still there afterwards. Or the view gives it two functions:
+       * tell() says how far the child has come, and the next view finds that in `was`; busy() is true while something still moves.
        */
       anew() {
-        const p = v.puzzle, form = () => field.clientHeight > field.clientWidth, was = form(); let waits = false; if (!kept.has(p)) kept.set(p, {});
+        const p = v.puzzle, form = () => Math.log((field.clientWidth || 1) / (field.clientHeight || 1)), then = form(), K = kept.get(p) || {}; let waits = false; kept.set(p, K);
+        const same = () => { const now = form(); return !field.clientWidth || !field.clientHeight || ((now < 0) === (then < 0) && Math.abs(now - then) < 0.5); };
         v.fit = async () => {
-          if (waits || v.over || form() === was) return; waits = true; while (v.locked) await wait(v, 120); waits = false;
-          if (v.over || form() === was || V !== v) return;                          // an example lies on top: aside() calls again when it is over
-          ui.room = { w: field.clientWidth, h: field.clientHeight }; ui.wide = ui.room.w > ui.room.h * 1.08; v.targets.clear(); field.replaceChildren(); v.face = v.kind.view(p, ui) || {};
+          if (waits || v.over || same()) return; waits = true; while (!v.over && (v.locked || (active && active.v === v) || (K.busy && K.busy()))) await wait(v, 120); waits = false;
+          if (v.over || same() || V !== v) return;                                  // an example lies on top: aside() calls again when it is over
+          ui.room = { w: field.clientWidth, h: field.clientHeight }; ui.wide = ui.room.w > ui.room.h * 1.08; v.targets.clear(); field.replaceChildren(); v.keys = v.arrows = null;
+          K.was = K.tell && K.tell(); K.tell = K.busy = null; v.face = v.kind.view(p, ui) || {};
         };
-        return kept.get(p);
+        return K;
       },
       flash,
       mid: (el, svg = v.stage) => { const m = mid(el), p = inside(svg, m.x, m.y); return { x: p.x, y: p.y }; },
@@ -205,6 +211,7 @@
    * o.ratio  how big a card is drawn compared with the question (1 = same size of the figures)
    * o.after(ask, card)  something nice to see when the answer is in its place; may return a promise
    * o.miss(i, ask) shows what a wrong card would do; may return a promise
+   * o.turns  the question is drawn in another way on an upright sheet, so all is laid out anew when the device is turned
    */
   function choice(v, ui, o) {
     const ask = s('svg', { class: 'ask', viewBox: `0 0 ${o.ask.w} ${o.ask.h}` }, o.ask.draw());
@@ -213,8 +220,10 @@
       ui.tap(b, () => press(i), { label: o.names ? o.names[i] : `${i + 1}` });
       return b;
     });
+    const K = o.turns ? ui.anew() : {}, again = o.turns ? v.fit : () => {}; K.tell = () => cards.map((c) => c.disabled);
+    if (K.was) K.was.forEach((x, i) => { if (x) { cards[i].disabled = true; cards[i].classList.add('no'); } });
     field.append(ask, ...cards); v.stage = ask;
-    v.fit = () => layout(ask, cards, o); v.fit();
+    v.fit = () => { layout(ask, cards, o); again(); }; v.fit();
     ui.keys((k) => { const i = +k - 1; if (cards[i] && !cards[i].disabled) press(i); });
 
     async function press(i) {
@@ -354,7 +363,7 @@
     if (!o.noslots) (o.slots || []).forEach((sl, i) => { if (sl.el) ui.tap(sl.el, () => { if (picked) send(picked, i); else { const p = at(i); if (p && !p.fixed) mark(p); } }); });
     return {
       put: send, home, at, place, glide,
-      fix(p) { p.fixed = true; p.el.classList.add('fixed'); p.el.classList.remove('press', 'picked'); p.el.removeAttribute('tabindex'); },
+      fix(p) { if (p.held && !(active && active.byHand)) letGo(); p.fixed = true; p.el.classList.add('fixed'); p.el.classList.remove('press', 'picked'); p.el.removeAttribute('tabindex'); },
       get picked() { return picked; },
     };
   }
@@ -415,7 +424,7 @@
     /** opens a puzzle; the promise is kept when it is solved (or, for an example, when the hand is ready). o.solved(result) is called at once, before the little rest at the end */
     open(kind, puzzle, o = {}) {
       shut();
-      field.className = `k-${kind.id}`; field.replaceChildren();
+      field.className = `k-${kind.id}`; field.replaceChildren(); kept.delete(puzzle);
       return new Promise((resolve) => {
         const v = V = { kind, puzzle, resolve, alive: true, over: false, locked: 0, demo: !!o.demo, voiced: o.voiced !== false, max: o.max, solved: o.solved, mistakes: 0, hints: 0, targets: new Map(), t0: performance.now() };
         v.ui = helpers(v); v.face = kind.view(puzzle, v.ui) || {};

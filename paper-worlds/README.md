@@ -113,7 +113,9 @@ raise an IQ, and it does not measure one.
 
 **Why it is made like this.**
 
-- About five of six answers should succeed: learning is fastest there [10].
+- About four of five puzzles should go well at the first try: hard enough to think,
+  easy enough to go on. In models of learning, progress is fastest when about 85 of
+  100 answers are right [10].
 - The voice praises what the child *did* ("you kept on thinking"), not how clever
   the child is. Children praised for effort go on longer after a failure [11].
 - There are no points and no surprises to collect. Rewards that are promised for

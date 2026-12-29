@@ -184,7 +184,7 @@
       const at = (i) => { const x = 60 + (i % per) * 100, r = Math.floor(i / per); return [x, r * 168 + 26 + drop(x) + 66]; }, item = [];
       return ui.choice({
         ask: { w: W, h: H, draw: () => [...range(rows, (r) => PW.line(`M0 ${r * 168 + 14}Q${W / 2} ${r * 168 + 14 + 52} ${W} ${r * 168 + 14}`, 'grey', 3)), ...range(n, (i) => { const [x, y] = at(i); return (item[i] = g(0, 0, 1, 0, PW.line(`M${x} ${y - 66 - 12 + 1}V${y - (i === p.hole ? 44 : 34)}`, 'grey', 2.5), i === p.hole ? HOLE(x - 44, y - 44, 88) : art(p.list[i], x, y))); })] },
-        card: { w: 100, h: 100 }, cards: p.cards.map((q) => () => art(q, 50, 50)), answer: p.answer, gap: { x: at(p.hole)[0], y: at(p.hole)[1] }, side: false,
+        card: { w: 100, h: 100 }, cards: p.cards.map((q) => () => art(q, 50, 50)), answer: p.answer, gap: { x: at(p.hole)[0], y: at(p.hole)[1] }, side: false, turns: true,
         // the garland is read once from left to right
         clue: async () => { for (let i = 0; i < n; i++) { ui.ring(item[i], { ms: 420, pad: 3 }); ui.snd('note', 67 + (typeof p.list[i] === 'number' ? i : [0, 4, 7, 9][Math.max(0, [...new Set(p.list.filter(Boolean).map((x) => JSON.stringify(x)))].indexOf(JSON.stringify(p.list[i]))) % 4])); await ui.wait(460); } },
       });
@@ -255,7 +255,7 @@
           main = seesaw(qx, qy, p.ask); main.lean(EMPTY); hole = HOLE(76 - 62, -93, 124, 90); main.beam.append(hole); known = p.rules.map((r, i) => seesaw(0, i * (H + 8), r[0], r[1]));
           return [m ? PW.rect(-4, -4, W + 8, m * (H + 8) + 2, 16, 'shade') : null, ...known.map((q) => q.e), main.e];
         } },
-        card: { w: 128, h: 96 }, cards: p.cards.map((c) => () => pile(c, 64, 92)), answer: p.answer, gap, ratio: 1, most: 230,
+        card: { w: 128, h: 96 }, cards: p.cards.map((c) => () => pile(c, 64, 92)), answer: p.answer, gap, ratio: 1, most: 230, turns: true,
         // a wrong card is laid on the seesaw, which shows whether it is too much or too little
         async miss(i) {
           const d = total(p.cards[i], p.w) - total(p.ask, p.w), put = g(0, 0, 1, 0, pile(p.cards[i], 76, 1)); hole.setAttribute('opacity', 0); main.beam.append(put);

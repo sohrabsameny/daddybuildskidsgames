@@ -14,7 +14,7 @@
   /** the stage; a pressed thing gets no frame from the browser, only one that was reached with the keyboard does */
   const room = (ui) => ui.stage(ui.room.w || 900, ui.room.h || 560);
   /** the biggest size for which everything has room */
-  const biggest = (from, to, fits) => { let k = from; while (k > to && !fits(k)) k -= 1; return k; };
+  const biggest = (from, to, fits) => { let k = from; while (k >= to && !fits(k)) k -= 1; return k >= to ? k : 0; };
   const HALO = '#f0a51e';
 
   /* ================================================================== the tower */
@@ -47,10 +47,12 @@
       return 'no way';
     },
     view(p, ui) {
-      const svg = room(ui), { w: W, h: H } = svg, wide = ui.wide, high = Math.max(...p.pegs), M = 14, K = wide ? 0.58 : 0.6;
+      const wide = ui.wide, high = Math.max(...p.pegs), M = 14, K = wide ? 0.58 : 0.6;
       /* everything is measured in balls: a peg is a little higher than its balls, above it there is room for a lifted ball */
-      const TIP = 0.3, FOOT = 0.3, UP = 1.2, col = (d) => d * (wide ? 1.62 : 1.5), tall = (d) => (high + TIP + FOOT) * d, cardW = (d) => 3 * col(d * K) + 2 * M, cardH = (d) => tall(d * K) + 2 * M, between = PW.clamp(Math.min(W, H) * 0.09, 14, 70);
-      const D = biggest(112, 30, (d) => (wide ? cardW(d) + between + 3 * col(d) <= W && tall(d) + UP * d <= H : 3 * col(d) <= W && cardH(d) + between + tall(d) + UP * d <= H)), C = col(D);
+      const TIP = 0.3, FOOT = 0.3, UP = 1.2, col = (d) => d * (wide ? 1.62 : 1.5), tall = (d) => (high + TIP + FOOT) * d, cardW = (d) => 3 * col(d * K) + 2 * M, cardH = (d) => tall(d * K) + 2 * M;
+      const { W, H, D, between } = ui.fitted((W, H) => {
+        const between = PW.clamp(Math.min(W, H) * 0.09, 14, 70), D = biggest(112, 30, (d) => (wide ? cardW(d) + between + 3 * col(d) <= W && tall(d) + UP * d <= H : 3 * col(d) <= W && cardH(d) + between + tall(d) + UP * d <= H)); return D && { D, between };
+      }), svg = ui.stage(W, H), C = col(D);
       const left = wide ? (W - cardW(D) - between - 3 * C) / 2 : (W - 3 * C) / 2, x0 = wide ? left + cardW(D) + between : left, y1 = wide ? (H + tall(D) + UP * D) / 2 : (H + cardH(D) + between + tall(D) + UP * D) / 2, gx = wide ? left : (W - cardW(D)) / 2, gy = wide ? (H - cardH(D)) / 2 : y1 - tall(D) - UP * D - between - cardH(D);
       /** the empty wooden stand; x, y is its lower left corner */
       const stand = (x, y, d) => [...p.pegs.map((n, i) => PW.rect(x + (i + 0.5) * col(d) - d * 0.09, y - (n + TIP + FOOT) * d, d * 0.18, (n + TIP + FOOT * 0.5) * d, d * 0.09, 'wood')), g(x, y - FOOT * d, 1, 0, PW.rect(1.5, 2.6, 3 * col(d), FOOT * d, d * 0.09, '#17323c', { opacity: 0.17 }), PW.rect(0, 0, 3 * col(d), FOOT * d, d * 0.09, 'wood'))];
@@ -60,7 +62,7 @@
       p.goal.split('|').forEach((q, i) => [...q].forEach((b, k) => { const [x, y] = spot(gx + M, gy + cardH(D) - M, D * K, i, k); svg.append((wish[b] = g(x, y, 1, 0, art(b, D * K)))); }));
       const lane = range(3, (i) => PW.rect(x0 + i * C + 3, y1 - tall(D) - UP * D, C - 6, tall(D) + UP * D, 14, 'transparent')), mark = (i) => lane.forEach((e, k) => e.setAttribute('fill', k === i ? '#e3eae9' : 'transparent'));
       svg.append(...lane, ...stand(x0, y1, D).map((e) => { e.setAttribute('pointer-events', 'none'); return e; }));
-      let at = p.start, lifted = null, held = null, busy = 0, over = false; const far = away(p.goal, p.pegs), balls = [], on = (i) => at.split('|')[i], home = (i, k) => spot(x0, y1, D, i, k), air = y1 - tall(D) - UP * D * 0.42;
+      const keep = ui.anew(); let at = keep.was || p.start, lifted = null, held = null, busy = 0, over = false; keep.tell = () => at; keep.busy = () => over || busy; const far = away(p.goal, p.pegs), balls = [], on = (i) => at.split('|')[i], home = (i, k) => spot(x0, y1, D, i, k), air = y1 - tall(D) - UP * D * 0.42;
       const place = (b, x, y) => { b.x = x; b.y = y; b.el.setAttribute('transform', PW.move(x, y)); };
       at.split('|').forEach((q, i) => [...q].forEach((c, k) => { const b = { el: g(0, 0, 1, 0, art(c, D)), trip: 0 }; b.el.setAttribute('pointer-events', 'none'); place(b, ...home(i, k)); svg.append(b.el); balls[c] = b; }));
       const top = (i) => (on(i) ? balls[on(i).slice(-1)] : null);
@@ -193,8 +195,9 @@
       const wall = `M${x1 + t / 2} ${gate - t / 2}V${y0 - t / 2}H${x0 - t / 2}V${y1 + t / 2}H${x1 + t / 2}V${gate + c + t / 2}`, lines = range(n - 1, (i) => `M${x0 + (i + 1) * c} ${y0 + 6}V${y1 - 6}M${x0 + 6} ${y0 + (i + 1) * c}H${x1 - 6}`).join(''), arrow = (k) => `M${x1 + t + k * c * 0.34 + c * 0.02} ${gate + c * 0.3}l${c * 0.16} ${c * 0.2}l${-c * 0.16} ${c * 0.2}`;
       svg.append(PW.rect(x0 - 1, y0 - 1, n * c + 2, n * c + 2, 0, 'shade'), PW.rect(x1 - 1, gate, OUT * c + (ui.wide ? 0 : 8), c, 0, 'shade'), PW.line(lines, 'white', 3), PW.line(ui.wide ? arrow(0) + arrow(1) + arrow(2) : arrow(-0.15), 'grey', c * 0.07), g(1.6, 3, 1, 0, PW.line(wall, '#17323c', t, { opacity: 0.14 })), PW.line(wall, 'grey', t));
       let over = false, busy = 0, held = null, picked = null, map = null;
-      const cars = p.cars.map((v) => ({ ...v, up: upright(v), at: upright(v) ? v.y : v.x })), red = cars[0], spot = (v, at = v.at) => (v.up ? [x0 + (v.x + 0.5) * c, y0 + (at + v.len / 2) * c] : [x0 + (at + v.len / 2) * c, y0 + (v.y + 0.5) * c]);
+      const K = ui.anew(), cars = p.cars.map((v, i) => ({ ...v, up: upright(v), at: K.was ? K.was[i] : upright(v) ? v.y : v.x })), red = cars[0], spot = (v, at = v.at) => (v.up ? [x0 + (v.x + 0.5) * c, y0 + (at + v.len / 2) * c] : [x0 + (at + v.len / 2) * c, y0 + (v.y + 0.5) * c]);
       const place = (v, pos) => { v.pos = pos; const [x, y] = spot(v, pos); v.el.setAttribute('transform', PW.move(x, y, 1, v.turn)); }, state = () => cars.map((v) => v.at).join('');
+      K.tell = () => cars.map((v) => v.at); K.busy = () => over || busy;
       /** how far a car can go to both sides */
       function free(v) {
         const full = new Set(cars.filter((u) => u !== v).flatMap((u) => range(u.len, (k) => (u.up ? `${u.x} ${u.at + k}` : `${u.at + k} ${u.y}`)))), empty = (q) => q >= 0 && q < n && !full.has(v.up ? `${v.x} ${q}` : `${q} ${v.y}`); let lo = v.at, hi = v.at;
@@ -327,7 +330,7 @@
       return p.row.some((b) => b.times > 1) && shortest(p).moves <= places ? 'the frames are not needed' : '';
     },
     view(p, ui) {
-      const svg = room(ui), { w: W, h: H } = svg, wide = ui.wide, small = Math.min(W, H) < 480, places = p.row.reduce((a, b) => a + b.n, 0), framed = p.row.some((b) => b.times > 1), G = 8, EDGE = framed ? 9 : 0, TRAY = 9;
+      const wide = ui.wide, places = p.row.reduce((a, b) => a + b.n, 0), framed = p.row.some((b) => b.times > 1), G = 8, EDGE = framed ? 9 : 0, TRAY = 9;
       /* the row of places: broken into lines when it is too long, a frame stays in one piece. q = the size of a card */
       function line(q, most) {
         const slots = [], boxes = [], parts = p.row.flatMap((b, k) => (b.times > 1 ? [{ k, n: b.n, w: b.n * (q + G) - G + 2 * EDGE + q * 0.74 }] : range(b.n, () => ({ n: 1, w: q })))), long = parts.reduce((a, b) => a + b.w + G, -G), per = framed ? most : Math.ceil(places / Math.ceil(long / most)) * (q + G) - G + 1; let x = 0, y = 0, w = 0;
@@ -335,11 +338,14 @@
         return { slots, boxes, w, h: y + q + 2 * EDGE };
       }
       /* the arrows lie like on a keyboard, the round button starts the robot */
-      const between = PW.clamp(Math.min(W, H) * 0.05, 14, 44), key = (q) => q * 1.1, padW = (q) => 3 * key(q) + 2 * G + q * 0.45 + key(q) * 1.5, padH = (q) => 2 * key(q) + G, fw = (c) => p.w * c + 2 * TRAY, fh = (c) => p.h * c + 2 * TRAY;
-      const fits = (c, q) => { const most = wide ? W - fw(c) - between : W, r = line(q, most); return padW(q) <= most && r.w <= most && (wide ? Math.max(fh(c), r.h + between + padH(q)) <= H : fh(c) + r.h + padH(q) + 2 * between <= H && fw(c) <= W); };
-      const least = small ? 48 : 70, single = (k, z) => fits(k, z) && line(z, wide ? W - fw(k) - between : W).h < z * 1.6, most = biggest(wide ? 150 : 112, 36, (k) => fits(k, least)), less = biggest(most, Math.floor(most * 0.74), (k) => single(k, least));
-      // a row with frames is easier to read in one line, so the field may be a little smaller
-      const one = framed && single(less, least), c = one ? less : most, q = biggest(84, 40, (k) => (one ? single : fits)(c, k)), row = line(q, wide ? W - fw(c) - between : W), sw = Math.max(row.w, padW(q)), total = fh(c) + row.h + padH(q) + 2 * between;
+      const key = (q) => q * 1.1, padW = (q) => 3 * key(q) + 2 * G + q * 0.45 + key(q) * 1.5, padH = (q) => 2 * key(q) + G, fw = (c) => p.w * c + 2 * TRAY, fh = (c) => p.h * c + 2 * TRAY;
+      const { W, H, between, c, q, row } = ui.fitted((W, H) => {
+        const between = PW.clamp(Math.min(W, H) * 0.05, 14, 44), least = Math.min(W, H) < 480 ? 48 : 70, beside = (c) => (wide ? W - fw(c) - between : W);
+        const fits = (c, q) => { const most = beside(c), r = line(q, most); return padW(q) <= most && r.w <= most && (wide ? Math.max(fh(c), r.h + between + padH(q)) <= H : fh(c) + r.h + padH(q) + 2 * between <= H && fw(c) <= W); };
+        // a row with frames is easier to read in one line, so the field may be a little smaller
+        const single = (k, z) => fits(k, z) && line(z, beside(k)).h < z * 1.6, most = biggest(wide ? 150 : 112, 36, (k) => fits(k, least)), less = framed && biggest(most, Math.max(36, Math.floor(most * 0.74)), (k) => single(k, least)), c = less || most;
+        if (!c) return null; const q = biggest(84, 40, (k) => (less ? single : fits)(c, k)); return { between, c, q, row: line(q, beside(c)) };
+      }), svg = ui.stage(W, H), sw = Math.max(row.w, padW(q)), total = fh(c) + row.h + padH(q) + 2 * between;
       const fx = wide ? (W - fw(c) - between - sw) / 2 : (W - fw(c)) / 2, fy = wide ? (H - fh(c)) / 2 : (H - total) / 2, rx = wide ? fx + fw(c) + between + (sw - row.w) / 2 : (W - row.w) / 2, gap = wide ? Math.min(between * 1.6, H - row.h - padH(q)) : between, ry = wide ? (H - row.h - gap - padH(q)) / 2 : fy + fh(c) + gap, px = wide ? fx + fw(c) + between + (sw - padW(q)) / 2 : (W - padW(q)) / 2, py = ry + row.h + gap;
       const at = (i) => [fx + TRAY + ((i % p.w) + 0.5) * c, fy + TRAY + (Math.floor(i / p.w) + 0.5) * c];
 
@@ -379,7 +385,7 @@
       function carry(a) { if (!ghost) return; ghost.e.setAttribute('transform', PW.move(a.x, a.y, 1.06)); const i = under(a); slots.forEach((o) => o.hole.setAttribute('stroke', o.i === i ? HALO : PW.TINT.grey)); }
       function lay(a) { if (!ghost) return; const { d, e } = ghost, i = a ? under(a) : -1; ghost = null; e.remove(); if (i >= 0) set(i, d); ui.snd('put'); choose(null); }
       ui.arrows((dx, dy) => { add(WALK.findIndex(([x, y]) => x === dx && y === dy)); if (document.activeElement !== go) go.focus(); return true; });
-      ui.keys((k) => { if (k !== 'BACK' || running || over) return; const i = chosen !== null && cards[chosen] !== null ? chosen : cards.findLastIndex((d) => d !== null); if (i >= 0) { set(i, null); ui.snd('take'); choose(null); } });
+      ui.keys((k) => { if (k !== 'BACK' || running || over) return; const i = chosen !== null && cards[chosen] !== null ? chosen : cards.map((d) => d !== null).lastIndexOf(true); if (i >= 0) { set(i, null); ui.snd('take'); choose(null); } });
 
       async function start() {
         if (running || over) return; if (cards.every((d) => d === null)) { ui.flash(slots[next()].e, 'yes'); return; }
@@ -400,6 +406,7 @@
         const [, x, y] = robot.getAttribute('transform').match(/([-\d.]+) ([-\d.]+)/).map(Number); await ui.tween(420, (t) => { robot.setAttribute('transform', PW.move(PW.lerp(x, hx, t), PW.lerp(y, hy, t))); drops.forEach((d) => { if (d.got) d.setAttribute('opacity', t); }); });
         drops.forEach((d) => { d.got = false; }); frames.forEach((f) => { if (f) f.n.textContent = f.times; }); running = false; ui.lock(false); look(); light(i);
       }
+      const K = ui.anew(); K.tell = () => cards; K.busy = () => running || over; if (K.was) K.was.forEach((d, i) => { if (d !== null) set(i, d); });
       look();
       const wanted = () => (plan = plan || mend(p, cards));
       return {
@@ -463,7 +470,14 @@
       const d = [`M${x0} ${y0}H${x0 + gw * c}V${y0 + gh * c}H${x0}Z`]; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = turned ? x * p.w + y : y * p.w + x, right = +p.doors[i] & (turned ? 2 : 1), down = +p.doors[i] & (turned ? 1 : 2); if (x < gw - 1 && !right) d.push(`M${x0 + (x + 1) * c} ${y0 + y * c}v${c}`); if (y < gh - 1 && !down) d.push(`M${x0 + x * c} ${y0 + (y + 1) * c}h${c}`); }
       const ground = PW.rect(x0, y0, gw * c, gh * c, 4, 'white'), shut = g(), line = PW.line('', 'blue', c * 0.2), food = g(...mid(p.to), 1, 0, PW.pic(p.food, 0, 0, c * 0.62)), who = g(...mid(p.from), 1, 0, PW.pic(p.who, 0, 0, c * 0.74)), area = PW.rect(x0 - WALL, y0 - WALL, gw * c + 2 * WALL, gh * c + 2 * WALL, 0, 'transparent');
       svg.append(ground, shut, line, g(1.4, 2.4, 1, 0, PW.line(d.join(''), '#17323c', WALL, { opacity: 0.13 })), PW.line(d.join(''), 'ink', WALL), food, who, area);
-      let now = p.from, pos = mid(now), over = false, mode = null, grip = null, last = null, trip = 0, busy = 0; const closed = new Set();
+      const K = ui.anew(), closed = new Set(), shutWays = []; let now = K.was ? K.was.now : p.from, pos = mid(now), over = false, mode = null, grip = null, last = null, trip = 0, busy = 0;
+      K.tell = () => ({ now, ways: shutWays }); K.busy = () => over || busy;
+      /** a wrong way (its fields, the first one lies behind the door) gets dark, and its door is closed with a wall */
+      function close(q) {
+        shutWays.push(q); q.forEach((i) => { closed.add(i); const [x, y] = mid(i); shut.append(PW.rect(x - c / 2 - 0.4, y - c / 2 - 0.4, c + 0.8, c + 0.8, 0, '#cfdbda')); });
+        const [a, b] = mid(q[0]), [x, y] = mid(t.before[q[0]]), k = (a + x) / 2, m = (b + y) / 2; svg.insertBefore(PW.line(a === x ? `M${k - c / 2} ${m}h${c}` : `M${k} ${m - c / 2}v${c}`, 'ink', WALL), food);
+      }
+      if (K.was) K.was.ways.forEach(close);
       function draw() { who.setAttribute('transform', PW.move(...pos)); const l = wayTo(now).map(mid), a = l[l.length - 2]; if (a && Math.hypot(pos[0] - a[0], pos[1] - a[1]) < c - 0.5) l.pop(); line.setAttribute('d', 'M' + [...l, pos].map((q) => q.map((v) => +v.toFixed(1)).join(' ')).join('L')); }
       /** the fields between two fields, both included */
       function between(a, b) { const l = wayTo(a), m = wayTo(b); let k = 0; while (k < l.length && l[k] === m[k]) k++; return [...l.slice(k - 1).reverse(), ...m.slice(k)]; }
@@ -495,7 +509,7 @@
           if (n === 1) { const l = between(now, p.to).slice(0, Math.max(4, Math.ceil(t.far[p.to] / 3) + 1)).map(mid), e = PW.line('M' + l.map((q) => q.join(' ')).join('L'), HALO, Math.max(6, c * 0.1), { dash: `0.1 ${Math.max(11, c * 0.2)}` }); svg.insertBefore(e, who); ui.wait(3600).then(() => e.remove()); return true; }
           // the biggest wrong ways are closed, but never the one in which the mouse sits
           const l = traps(p, t).filter((q) => !q.includes(now) && !closed.has(q[0])).sort((a, b) => b.length - a.length); if (!l.length) return false;
-          for (const q of l.slice(0, Math.ceil(l.length * 0.6))) { q.forEach((i) => { closed.add(i); const [x, y] = mid(i); shut.append(PW.rect(x - c / 2 - 0.4, y - c / 2 - 0.4, c + 0.8, c + 0.8, 0, '#cfdbda')); }); const [a, b] = mid(q[0]), [x, y] = mid(t.before[q[0]]), k = (a + x) / 2, m = (b + y) / 2; svg.insertBefore(PW.line(a === x ? `M${k - c / 2} ${m}h${c}` : `M${k} ${m - c / 2}v${c}`, 'ink', WALL), food); } ui.snd('put'); return true;
+          l.slice(0, Math.ceil(l.length * 0.6)).forEach(close); ui.snd('put'); return true;
         },
       };
     },

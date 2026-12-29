@@ -296,14 +296,14 @@
     const g = document.createElement('canvas'); g.width = g.height = 128; const q = g.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.12, 0.62], [0.35, 0.2], [0.7, 0.045], [1, 0]].forEach(([a, b]) => gr.addColorStop(a, `rgba(255,255,255,${b})`)); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); glowMap = new T.CanvasTexture(g);
     // what the gold foil mirrors: a plain bright room
     const room = new T.Scene(), wall = (c1, x, y, z, s) => { const m = new T.Mesh(new T.BoxGeometry(s, s, s), new T.MeshBasicMaterial({ color: c1, side: T.BackSide })); m.position.set(x, y, z); room.add(m); }; wall('#8a7a62', 0, 0, 0, 20); for (const [x, y, z, s] of [[-5, 6, 5, 5], [6, 3, 4, 3], [0, 8, -2, 4]]) { const m = new T.Mesh(new T.BoxGeometry(s, s, s), new T.MeshBasicMaterial({ color: new T.Color(5, 4.6, 4) })); m.position.set(x, y, z); room.add(m); }
-    const pm = new T.PMREMGenerator(R); env = pm.fromScene(room, 0.03).texture; pm.dispose();
+    const mirror = () => { const pm = new T.PMREMGenerator(R); env = pm.fromScene(room, 0.03).texture; pm.dispose(); for (const m of mats.values()) if (m.envMap) m.envMap = env; }; mirror();
     // the calculated picture needs exact numbers; without them the live picture is good enough
     flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false;
     const vs = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
     add = new T.ShaderMaterial({ uniforms: { t: { value: null }, a: { value: 1 } }, vertexShader: vs, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform float a;void main(){gl_FragColor=vec4(min(texture2D(t,v).rgb,vec3(8.)),a);}', transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, toneMapped: false });
     show = new T.ShaderMaterial({ uniforms: { t: { value: null }, a: { value: 1 } }, vertexShader: vs, fragmentShader: `varying vec2 v;uniform sampler2D t;uniform float a;vec3 curve(vec3 color){${CURVE}}vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}void main(){gl_FragColor=vec4(enc(clamp(curve(texture2D(t,v).rgb),0.,1.)),a);}`, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
     const gl = R.getContext(); soft = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
-    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); }); c.addEventListener('webglcontextrestored', () => { samples = 0; dirty = true; one = sum = null; need(); });
+    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); }); c.addEventListener('webglcontextrestored', () => { samples = 0; dirty = true; one = sum = null; mirror(); need(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { dirty = true; need(); } });
     return true;
   }
@@ -441,8 +441,8 @@
     async act(P) { if (!P || P.busy || !book) return; const a = P.act || { seconds: 1.2, fn: (t) => { P.root.position.y = Math.sin(t * Math.PI) * 0.04; } }; P.busy = true; PW.audio.play('fold', 0.5); await during(a.seconds * 1000, (t) => a.fn(t, t * a.seconds)); a.fn(0, 0); P.busy = false; dirty = true; need(); },
     /** waits until the picture is finished (used for small pictures of the shelf and by the tests) */
     done: () => new Promise((ok) => { if (!book || !R || !soft) return ok(); ready.push(ok); need(); }),
-    /** a small picture of the book as it is now */
-    photo(w, h) { try { live(); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), s = Math.max(w / canvas.width, h / canvas.height); g.drawImage(canvas, (w - canvas.width * s) / 2, (h - canvas.height * s) / 2, canvas.width * s, canvas.height * s); dirty = true; need(); return c.toDataURL('image/jpeg', 0.8); } catch (e) { return ''; } },
+    /** a small picture of the book as it is now; nothing when the device has just lost its 3-D (then the picture is made later) */
+    photo(w, h) { try { if (R.getContext().isContextLost()) return ''; light(); fixTone(); live(); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), s = Math.max(w / canvas.width, h / canvas.height); g.drawImage(canvas, (w - canvas.width * s) / 2, (h - canvas.height * s) / 2, canvas.width * s, canvas.height * s); dirty = true; need(); return c.toDataURL('image/jpeg', 0.8); } catch (e) { return ''; } },
   };
   /** when there is no drawing yet */
   function plainArt(g, w, h) { ['#e5573c', '#f8c545', '#46b29d', '#2f63b0'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(w * (0.32 + 0.36 * (i % 2)), h * (0.32 + 0.36 * (i > 1)), w * 0.14, 0, 7); g.fill(); }); }

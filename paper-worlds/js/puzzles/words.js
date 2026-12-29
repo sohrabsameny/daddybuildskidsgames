@@ -459,7 +459,7 @@
       const hop = async (list, ms) => { for (const e of list) { ui.flash(e, 'yes'); await ui.wait(ms); } };
       return ui.choice({
         ask: { w: 442, h: 124, draw: () => [PW.rect(2, 2, 438, 120, 16, 'shade'), frame = PW.rect(4, 4, 434, 116, 14, 'none', { stroke: 'yellow', width: 5, opacity: 0 }), p.three.map((n, i) => (el[i] = g(0, 0, 1, 0, FIELD(X(i) - 48, 14, 96, 96), pic(n, X(i), 62, 82)))), hole = HOLE(X(3) - 48, 14, 96, 96)] },
-        card: { w: 100, h: 100 }, cards: p.cards.map((n) => () => pic(n, 50, 50, 92)), answer: p.answer, names: p.cards.map(label), gap: { x: X(3), y: 62, scale: 82 / 92 }, ratio: ui.wide || p.cards.length < 5 ? 0.94 : 1.5,
+        card: { w: 100, h: 100 }, cards: p.cards.map((n) => () => pic(n, 50, 50, 92)), answer: p.answer, names: p.cards.map(label), gap: { x: X(3), y: 62, scale: 82 / 92 }, ratio: ui.wide || p.cards.length < 5 ? 0.94 : 1.5, turns: true,
         miss: () => hop(el, 160),
         clue() { ui.ring(el, { pad: 3 }); },
         // another thing that would belong to them stands in the open place for a moment
@@ -520,7 +520,9 @@
         c.el = g(x, y, 1, 0, body); svg.append(c.el); ui.tap(c.el, () => press(c), { label: label(n) }); return c;
       }));
       const all = cells.flat(), picked = () => choice.map((i, r) => (i === null ? null : cells[r][i]));
-      const show = (c, on) => { c.mark.setAttribute('opacity', on ? 1 : 0); };
+      const show = (c, on) => { c.mark.setAttribute('opacity', on ? 1 : 0); }, lay = (c) => { c.gone = true; c.el.setAttribute('opacity', 0.14); ui.off(c.el); };
+      const K = ui.anew(); K.tell = () => ({ choice, gone: all.map((c) => c.gone) });
+      if (K.was) { all.forEach((c, i) => { if (K.was.gone[i]) lay(c); }); K.was.choice.forEach((i, r) => { choice[r] = i; if (i !== null) show(cells[r][i], true); }); }
       function press(c) {
         if (busy || c.gone) return; const was = choice[c.r]; ui.snd('take');
         if (was !== null) show(cells[c.r][was], false);
@@ -549,7 +551,7 @@
           let any = false;
           cells.forEach((row, r) => {
             const wrong = row.filter((c) => c.i !== p.answer[r] && !c.gone), k = N > 2 ? Math.ceil(wrong.length / 2) : r ? 1 : 0;
-            for (const c of wrong.slice(0, k)) { any = true; c.gone = true; c.el.setAttribute('opacity', 0.14); ui.off(c.el); if (choice[r] === c.i) { show(c, false); choice[r] = null; } }
+            for (const c of wrong.slice(0, k)) { any = true; lay(c); if (choice[r] === c.i) { show(c, false); choice[r] = null; } }
           }); return any;
         },
       };
@@ -750,6 +752,8 @@
       const P = ui.pieces({ list, slots, lift: 1.04, put: () => judge() }), right = (i) => P.at(i) === list[i];
       const settle = (q) => { P.fix(q); slots[q.slot].el.setAttribute('opacity', 0); };
       if (p.first) { list[0].slot = 0; settle(list[0]); }
+      const K = ui.anew(); K.tell = () => list.map((q) => [q.slot, q.fixed]); K.busy = () => over || list.some((q) => q.ghost);
+      if (K.was) K.was.forEach(([slot, fixed], i) => { const q = list[i]; if (slot === null || q.fixed) return; q.slot = slot; P.place(q, { x: slots[slot].x, y: slots[slot].y, scale: 1 }); if (fixed) settle(q); });
       /** nothing is said before every place is full; then the right ones stay and the others come back */
       async function judge() {
         if (busy || over || !range(n).every((i) => P.at(i))) return; busy = true; ui.lock(true); await ui.wait(280); const wrong = list.filter((q) => q.slot !== q.pos);
