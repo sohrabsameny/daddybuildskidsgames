@@ -40,7 +40,9 @@ minute later the game is at
 
 @@TABLE@@
 
-Every kind has ten levels, and the computer invents every puzzle anew, so they do
+The last column names the task in a Wechsler test (WPPSI or WISC, some in older
+editions) that works in the same way; *Tower of London* and *Corsi* are other classic
+tests. Every kind has ten levels, and the computer invents every puzzle anew, so they do
 not run out. Before a puzzle is shown it is solved by the computer: there is always
 an answer, and only one. (In the three kinds of *making* there is no right or
 wrong; the picture of the child stands in the paper world afterwards.)

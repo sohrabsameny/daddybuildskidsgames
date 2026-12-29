@@ -55,7 +55,7 @@
     one: (n, R) => R.sample(cross([R.pick(TURNING)], R.sample(COLORS, 2), [0, 90, 180, 270]), n),
   };
   PW.kind({
-    id: 'code', area: 'look', from: 5, name: 'Find the right sign', line: 'code', test: 'Coding', trains: 'looking things up quickly and carefully',
+    id: 'code', area: 'look', long: true, from: 5, name: 'Find the right sign', line: 'code', test: 'Coding', trains: 'looking things up quickly and carefully',
     icon: () => [[-24, 'star', 'yellow', 'ring'], [24, 'heart', 'red', 'cross']].map(([x, shape, color, name]) => g(50 + x, 50, 1, 0, PW.rect(-20, -40, 40, 80, 9, 'white', { stroke: 'line', width: 2.5 }), PW.shape(shape, color, 0, -19, 31), sign(name, 0, 20, 42))),
     make: (level, R) => PW.until(() => {
       const L = CSTEPS[level], arts = ARTS[L.art](L.key, R), signs = R.sample(Object.keys(SIGNS).filter((x) => x !== 'corner' || !arts.some((a) => a.shape === 'ell')), L.key), key = arts.map((art, i) => ({ art, sign: signs[i] })), p = { key, list: R.shuffle(range(L.n, (i) => i % L.key)), given: 1, pad: R.shuffle(range(L.key)) };
@@ -270,7 +270,7 @@
   /** so many things may lie on the sheet */
   const counts = (p) => range(Math.floor(p.list.length / 6) - 1, (i) => (i + 2) * 6);
   PW.kind({
-    id: 'collect', area: 'look', from: 4, name: 'Find them all', line: 'collect', test: 'Cancellation', trains: 'searching and staying with it',
+    id: 'collect', area: 'look', long: true, from: 4, name: 'Find them all', line: 'collect', test: 'Cancellation', trains: 'searching and staying with it',
     icon: () => [[24, 26, 'star', 'yellow', 1], [74, 24, 'heart', 'red'], [26, 74, 'moon', 'blue'], [72, 72, 'star', 'yellow', 1]].map(([x, y, shape, color, on]) => [PW.shape(shape, color, x, y, 30), on ? s('circle', { cx: x, cy: y, r: 22, class: 'ring' }) : null]),
     say: (p) => [p.kind ? 'collect-kind' : 'collect'],
     make: (level, R) => gather(LSTEPS[level], R),
