@@ -193,7 +193,7 @@
   async function lamp() { if (app.classList.contains('example')) return; PW.audio.play('press'); if (await PW.sheet.hint()) offer(false); }
   async function again() {
     const v = PW.sheet.current; if (!v || v.demo || v.over || v.locked) return;
-    const t = step, back = PW.sheet.aside(); await example(v.kind, t, v.puzzle.level); if (t !== step) return; back(); if (v.kind.line) PW.audio.say(v.kind.say ? v.kind.say(v.puzzle) : v.kind.line);
+    const t = step, back = PW.sheet.aside(); await example(v.kind, t, v.puzzle.level); if (t !== step) return; back(); const line = v.kind.say ? v.kind.say(v.puzzle) : v.kind.line; if (line) PW.audio.say(line);
   }
 
   /* ------------------------------------------- starting */

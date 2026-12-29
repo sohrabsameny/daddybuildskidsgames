@@ -12,8 +12,8 @@ children (and some more): find the rule, turn it in your head, remember, plan,
 compare. Nothing blinks, nothing runs away, there is no clock and no losing. The
 gift comes only after the thinking.
 
-There is nothing to read. A paper hand shows every kind of puzzle once, so a child
-who knows no English can play alone.
+There is nothing to read. Before a new kind of puzzle a paper hand solves an example,
+and again when a new rule begins. So a child who knows no English can play alone.
 
 ## Play
 
@@ -93,7 +93,8 @@ practised such tasks, because practice can change the result.
 
 **Add a kind of puzzle:** put a `PW.kind({ ... })` into one of the files in
 `js/puzzles/`. It needs `make` (invents a puzzle), `check` (solves it again in
-another way) and `view` (draws it). If you have [Node.js](https://nodejs.org/), this
+another way) and `view` (draws it); `chapter` names the levels where a new rule begins
+and the paper hand shows an example. If you have [Node.js](https://nodejs.org/), this
 invents thousands of puzzles and looks for one without an answer or with two:
 
 ```bash

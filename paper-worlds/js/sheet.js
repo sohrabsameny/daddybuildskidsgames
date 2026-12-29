@@ -265,8 +265,8 @@
         const k = side
           ? Math.min((W - big - gw) / (o.ask.w + wCards), H / o.ask.h, (H - gh) / hCards)
           : Math.min((H - big - gh) / (o.ask.h + hCards), W / o.ask.w, (W - gw) / wCards);
-        const lonely = cols * rows - n;                                // an uneven last row looks poor
-        const v = k * (1 - 0.06 * lonely - 0.02 * ((side ? cols : rows) - 1)) * (side ? 1 : 1.02);
+        const lonely = cols * rows - n, list = !side && cols === 1 && n > 3 ? 1 : 0;      // an uneven last row looks poor, one long column too
+        const v = k * (1 - 0.06 * lonely - 0.05 * list - 0.02 * ((side ? cols : rows) - 1)) * (side ? 1 : 1.02);
         if (k > 0 && (!best || v > best.v)) best = { v, k, side, cols, rows, cw, ch };
       }
     }

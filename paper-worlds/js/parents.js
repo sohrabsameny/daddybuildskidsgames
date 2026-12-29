@@ -36,7 +36,7 @@
       h('div', { class: 'set' }, PW.range(7, (i) => press(i === 6 ? '10+' : String(i + 4), S.age === i + 4, () => grow(i + 4)))),
       h('h2', {}, 'Voice and sound'),
       h('div', { class: 'set' }, press(`Voice: ${S.voice ? 'on' : 'off'}`, S.voice, () => { S.voice = !S.voice; if (!S.voice) PW.audio.hush(); again(); }), press(`Music and sounds: ${S.sound ? 'on' : 'off'}`, S.sound, () => { S.sound = !S.sound; if (!S.sound) PW.audio.still(); again(); })),
-      p('Without the voice the listening puzzles are left out. All others explain themselves: the paper hand solves an example the first time.'),
+      p('Without the voice the listening puzzles are left out. All others explain themselves: the paper hand solves an example the first time, and again when a new rule begins.'),
       h('h2', {}, 'The puzzles and their levels'),
       p('Each kind has ten levels. The first suits the youngest age of that kind, and each further one is roughly a year harder. You can change a level here with − and +.'),
       ...table,
