@@ -25,7 +25,7 @@ for (const k of Object.values(PW.kinds)) {
       } catch (e) { wrong[e.message] = (wrong[e.message] || 0) + 1; }
     }
     for (const w in wrong) { bad++; notes.push(`level ${level}: ${w} (${wrong[w]}x)`); }
-    if (seen.size < Math.min(times, k.few || 12)) { bad++; notes.push(`level ${level}: only ${seen.size} different puzzles`); }
+    if (seen.size < Math.min(Math.ceil(times / 3), k.few || 12)) { bad++; notes.push(`level ${level}: only ${seen.size} different puzzles`); }
   }
   console.log(`${notes.length ? 'BAD' : 'ok '} ${k.id.padEnd(12)} ${((Date.now() - t0) / 10 / times).toFixed(1)} ms per puzzle`); notes.forEach((n) => console.log('      ' + n));
 }

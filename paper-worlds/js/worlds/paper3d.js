@@ -79,6 +79,17 @@
     for (let i = 1; i <= n; i++) { const w = a0 + (da * i) / n; p.lineTo(cx + co * rx * Math.cos(w) - si * ry * Math.sin(w), cy + si * rx * Math.cos(w) + co * ry * Math.sin(w)); }
   }
   const shadowed = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+  /** a cut-out of many shapes: first all faces, then all edges, so it is drawn in two strokes instead of two for every shape */
+  function sorted(g) {
+    if (g.groups.length < 3) return g;
+    const by = [0, 1].map((m) => g.groups.filter((q) => q.materialIndex === m));
+    for (const [name, a] of Object.entries(g.attributes)) {
+      const out = new Float32Array(a.array.length); let at = 0;
+      for (const q of by.flat()) { out.set(a.array.subarray(q.start * a.itemSize, (q.start + q.count) * a.itemSize), at); at += q.count * a.itemSize; }
+      g.setAttribute(name, new T.BufferAttribute(out, a.itemSize));
+    }
+    g.clearGroups(); let from = 0; by.forEach((l, m) => { const n = l.reduce((sum, q) => sum + q.count, 0); g.addGroup(from, n, m); from += n; }); return g;
+  }
 
   /* ------------------------------------------- the tools with which the worlds are built */
   /*
@@ -111,7 +122,7 @@
       T, cut(d, color, o = {}) {
         const shapes = typeof d === 'string' ? outlines(d) : [d].flat();
         if (o.holes) for (const q of outlines(o.holes)) (shapes.find((x) => inside(x, q)) || shapes[0]).holes.push(q);
-        const g = new T.ExtrudeGeometry(shapes, { depth: o.thick || 0.012, bevelEnabled: false, curveSegments: o.fine || 9 });
+        const g = sorted(new T.ExtrudeGeometry(shapes, { depth: o.thick || 0.012, bevelEnabled: false, curveSegments: o.fine || 9 }));
         return shadowed(new T.Mesh(g, [paper(color, o), o.foil ? paper(color, o) : o.side ? paper(o.side, {}) : paper(color, { edge: 1 })]));
       },
       sheet(nx, ny, f, color, o = {}) {
@@ -133,7 +144,7 @@
         return all;
       },
       box(w, h, d, color, o = {}) {
-        const m = shadowed(new T.Mesh(new T.BoxGeometry(w, h, d), [o.side || color, o.side || color, o.top || color, color, color, o.back || color].map((c) => paper(c, o)))); m.position.y = h / 2;
+        const m = shadowed(new T.Mesh(new T.BoxGeometry(w, h, d), o.side || o.top || o.back ? [o.side || color, o.side || color, o.top || color, color, color, o.back || color].map((c) => paper(c, o)) : paper(color, o))); m.position.y = h / 2;
         return k.group(m);
       },
       house(w, h, d, color, o = {}) {
@@ -175,10 +186,11 @@
       act(fn, seconds = 1.8) { P.act = { fn, seconds }; },
       night(fn) { P.nights.push(fn); fn(P.book.night); },
       sunmoon(x, y, z, o = {}) {
-        const r = o.r || 0.2, ring = (q) => `M${q} 0A${q} ${q} 0 1 1 ${-q} 0A${q} ${q} 0 1 1 ${q} 0Z`, both = k.group(), rays = k.group();
+        const r = o.r || 0.2, ring = (q, a = 0, b = 0) => `M${a + q} ${b}A${q} ${q} 0 1 1 ${a - q} ${b}A${q} ${q} 0 1 1 ${a + q} ${b}Z`, both = k.group(), rays = k.group(); let ray = '';
         both.add(k.cut(ring(r), o.color || '#f8bb32', { thick: 0.01 }), k.at(k.cut(ring(r), '#fdf3d3', { thick: 0.01, glow: '#ffe9b0' }), 0, 0, -0.002, Math.PI));
-        for (const [a, b, q] of [[0.42, 0.3, 0.2], [-0.35, 0.36, 0.14], [-0.1, -0.4, 0.24], [0.45, -0.25, 0.1]]) both.add(k.at(k.cut(ring(r * q), '#ead9a6', { thick: 0.003, glow: '#d9b974' }), a * r, b * r, -0.012, Math.PI));
-        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, q = k.cut(`M${-r * 0.09} 0L0 ${r * 0.42}L${r * 0.09} 0Z`, o.ray || '#f8c545', { thick: 0.007 }); q.position.set(Math.cos(a) * r * 1.13, Math.sin(a) * r * 1.13, 0.002); q.rotation.z = a - Math.PI / 2; rays.add(q); }
+        both.add(k.at(k.cut([[-0.42, 0.3, 0.2], [0.35, 0.36, 0.14], [0.1, -0.4, 0.24], [-0.45, -0.25, 0.1]].map(([a, b, q]) => ring(r * q, a * r, b * r)).join(''), '#ead9a6', { thick: 0.003, glow: '#d9b974' }), 0, 0, -0.012, Math.PI));
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, c = Math.cos(a) * r, s = Math.sin(a) * r, at = (out, side) => `${(c * out - s * side).toFixed(5)} ${(s * out + c * side).toFixed(5)}`; ray += `M${at(1.13, 0.09)}L${at(1.55, 0)}L${at(1.13, -0.09)}Z`; }
+        rays.add(k.at(k.cut(ray, o.ray || '#f8c545', { thick: 0.007 }), 0, 0, 0.002));
         const g = k.group(both, rays); k.hang(g, x, y, z, { top: r, ...o }); k.lamp(x, y, z + 0.08, { color: '#ffe3a0', size: r * 5, light: 0.35, bright: 0.3 });
         k.night((n) => { both.rotation.y = PW.ease.inOut(n) * Math.PI; rays.scale.setScalar(Math.max(0.001, 1 - PW.ease.inOut(PW.clamp(n * 1.8, 0, 1)))); rays.visible = n < 0.6; });
         k.act((t) => { rays.rotation.z = t < 1 ? (PW.ease.inOut(t) * Math.PI) / 3 : 0; }, 2); return g;
