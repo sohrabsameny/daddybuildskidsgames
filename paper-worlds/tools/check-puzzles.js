@@ -29,4 +29,4 @@ for (const k of Object.values(PW.kinds)) {
   }
   console.log(`${notes.length ? 'BAD' : 'ok '} ${k.id.padEnd(12)} ${((Date.now() - t0) / 10 / times).toFixed(1)} ms per puzzle`); notes.forEach((n) => console.log('      ' + n));
 }
-console.log(bad ? `${bad} problems` : 'every puzzle has exactly one answer'); process.exit(bad ? 1 : 0);
+console.log(bad ? `${bad} problems` : 'no problems: every puzzle can be solved, and where one answer has to be picked only one is right'); process.exit(bad ? 1 : 0);

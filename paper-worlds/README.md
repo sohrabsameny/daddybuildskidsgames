@@ -5,6 +5,8 @@ the first piece of a world folds up out of the page: a hill, a lighthouse, an ol
 tree. After ten puzzles the page is full. Then evening comes, the lamps in the
 paper houses begin to shine, and a music box plays the whole melody.
 
+![The eight paper worlds, four by day and four in the evening](worlds.jpg)
+
 The puzzles are of the kinds that psychologists use in the Wechsler tests for
 children (and some more): find the rule, turn it in your head, remember, plan,
 compare. Nothing blinks, nothing runs away, there is no clock and no losing. The
@@ -43,9 +45,10 @@ minute later the game is at
 The last column names the task in a Wechsler test (WPPSI or WISC, some in older
 editions) that works in the same way; *Tower of London* and *Corsi* are other classic
 tests. Every kind has ten levels, and the computer invents every puzzle anew, so they do
-not run out. Before a puzzle is shown it is solved by the computer: there is always
-an answer, and only one. (In the three kinds of *making* there is no right or
-wrong; the picture of the child stands in the paper world afterwards.)
+not run out. Before a puzzle is shown the computer solves it, so there is always an
+answer. Where one has to be picked, only one is right; where a way has to be found,
+every way that reaches the goal counts. In the three kinds of *making* nothing is
+right or wrong, and the picture of the child stands in the paper world afterwards.
 
 The game follows the child. Clean answers make a kind harder, many mistakes make it
 easier, so that most puzzles go well and some need real thinking.
