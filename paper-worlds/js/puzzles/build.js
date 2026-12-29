@@ -34,17 +34,20 @@
     if (kind === 'turned') for (let y = 0; y < h / 2; y++) for (let x = 0; x < w / 2; x++) { let i = y * w + x, a = x, b = y; if (a === w - 1 - a && b === a) { plain(i); continue; } for (let k = 0; k < 3; k++) { [a, b] = [w - 1 - b, a]; p[b * w + a] = TURNED[p[i]]; i = b * w + a; } }
     return p;
   }
+  const wall = (L, R) => PW.until(() => {
+    const { w, h } = L, n = w * h, goal = pattern(w, h, (L.half[0] + L.half[1]) / 2 / n, R), halves = goal.filter((f) => f > 2).length, blue = goal.reduce((a, f) => a + (f === 1 ? 1 : f > 2 ? 0.5 : 0), 0) / n;
+    if (halves < L.half[0] || halves > L.half[1] || new Set(goal).size < (n > 4 ? 3 : 2) || (n > 4 && (blue < 0.25 || blue > 0.72))) return null;
+    // where two cubes have the same colour along their common side, the picture melts together: that makes it harder
+    let same = 0, all = 0; goal.forEach((f, i) => { if (i % w < w - 1) { all++; if (SIDES[f][1] === SIDES[goal[i + 1]][3]) same++; } if (i + w < n) { all++; if (SIDES[f][2] === SIDES[goal[i + w]][0]) same++; } });
+    if (L.melt && (same / all < L.melt || same / all > 0.93)) return null;
+    const p = { w, h, goal, faces: L.faces || 6, lines: L.lines || 0 }; return PW.kinds.blocks.check(p) ? null : p;
+  });
   PW.kind({
-    id: 'blocks', area: 'see', from: 4, name: 'Build the same picture', line: 'blocks', test: 'Block Design', trains: 'taking a picture apart and building it again, seeing shapes and directions',
+    id: 'blocks', area: 'see', chapter: PW.since(3), from: 4, name: 'Build the same picture', line: 'blocks', test: 'Block Design', trains: 'taking a picture apart and building it again, seeing shapes and directions',
     icon: () => [[1, 5], [4, 2]].flatMap((row, y) => row.map((f, x) => g(8 + x * 43, 8 + y * 43, 41, 0, s('path', { d: FULL, fill: PW.COLORS[f === 1 ? 'blue' : 'yellow'] }), HALF[f] ? s('path', { d: HALF[f], fill: PW.COLORS.blue }) : null))),
-    make: (level, R) => PW.until(() => {
-      const L = BSTEPS[level], { w, h } = L, n = w * h, goal = pattern(w, h, (L.half[0] + L.half[1]) / 2 / n, R), halves = goal.filter((f) => f > 2).length, blue = goal.reduce((a, f) => a + (f === 1 ? 1 : f > 2 ? 0.5 : 0), 0) / n;
-      if (halves < L.half[0] || halves > L.half[1] || new Set(goal).size < (n > 4 ? 3 : 2) || (n > 4 && (blue < 0.25 || blue > 0.72))) return null;
-      // where two cubes have the same colour along their common side, the picture melts together: that makes it harder
-      let same = 0, all = 0; goal.forEach((f, i) => { if (i % w < w - 1) { all++; if (SIDES[f][1] === SIDES[goal[i + 1]][3]) same++; } if (i + w < n) { all++; if (SIDES[f][2] === SIDES[goal[i + w]][0]) same++; } });
-      if (L.melt && (same / all < L.melt || same / all > 0.93)) return null;
-      const p = { w, h, goal, faces: L.faces || 6, lines: L.lines || 0 }; return PW.kinds.blocks.check(p) ? null : p;
-    }),
+    make: (level, R) => wall(BSTEPS[level], R),
+    // from level 3 on there are faces with two colours: the example has one of them
+    demo: (R, chapter) => wall(chapter < 3 ? BSTEPS[1] : { w: 2, h: 2, half: [1, 1], lines: 1 }, R),
     /** looks at the picture in four places of every cube and counts the faces that look like this */
     check(p) {
       const blue = (f, x, y) => (f < 3 ? f === 1 : [x + y < 1, x > y, x + y > 1, x < y][f - 3]), spots = [[0.5, 0.1], [0.9, 0.5], [0.5, 0.9], [0.1, 0.5]];
@@ -252,7 +255,7 @@
     { n: 5, slant: 28, turned: 2 }, { n: 6, slant: 30, turned: 4 }, { n: 7, slant: 26, wave: 0.05, turned: 5 }, { n: 8, slant: 28, wave: 0.06, turned: 7 }, { n: 9, slant: 30, wave: 0.07, turned: 9 },
   ];
   PW.kind({
-    id: 'jigsaw', area: 'see', long: true, from: 4, name: 'Put the picture together', line: 'jigsaw', test: 'Object Assembly', trains: 'seeing how parts make a whole, turning things in the mind',
+    id: 'jigsaw', area: 'see', chapter: PW.since(5), long: true, from: 4, name: 'Put the picture together', line: 'jigsaw', test: 'Object Assembly', trains: 'seeing how parts make a whole, turning things in the mind',
     icon: () => [[0, 'M-60 -60H0L-8 0L4 60H-60Z', -5, 3], [1, 'M60 -60H0L-8 0L4 60H60Z', 6, -4]].map(([i, d, x, y]) => { const n = unique('icon'); return g(50 + x, 50 + y, 1, i * 5, s('clipPath', { id: n }, s('path', { d })), s('g', { 'clip-path': `url(#${n})` }, PW.pic('cat-face', 0, 0, 88))); }),
     make: (level, R) => { let pic; return PW.until((no) => {
       if (no % 20 === 0) pic = R.pick(THINGS);
@@ -370,7 +373,7 @@
   /** the field that can be decided next, with the simplest reason: { i, v, line } */
   function decide(f, n, way = 'place') {
     const L = linesOf(n), most = WAYS.indexOf(way);
-    for (const line of L) { const open = line.filter((i) => f[i] === null); if (open.length === 1) return { i: open[0], v: range(n).find((v) => !line.some((j) => f[j] === v)), line }; }
+    for (const line of L.slice().reverse()) { const open = line.filter((i) => f[i] === null); if (open.length === 1) return { i: open[0], v: range(n).find((v) => !line.some((j) => f[j] === v)), line }; }
     if (most > 0) for (let i = 0; i < n * n; i++) if (f[i] === null) { const c = left(f, n, i); if (c.length === 1) return { i, v: c[0] }; }
     if (most > 1) for (const line of L) for (let v = 0; v < n; v++) if (!line.some((i) => f[i] === v)) { const c = line.filter((i) => f[i] === null && !L.near[i].some((j) => f[j] === v)); if (c.length === 1) return { i: c[0], v, line }; }
     return null;
@@ -394,18 +397,21 @@
     if (best < 0) return 1; let sum = 0; for (; all && sum < 2; all &= all - 1) { const c = all & -all, u = used.slice(); for (const l of L.of[best]) u[l] |= c; f[best] = 0; sum += solutions(f, n, u); } return sum;
   }
   const FORMS = ['circle', 'square', 'triangle', 'star', 'heart', 'moon', 'drop', 'flower', 'cross'];
+  const puzzle = (L, R) => PW.until(() => {
+    const n = L.n, f = Array(n * n).fill(null), want = R.int(...L.open); let open = 0;
+    const fill = (i) => { if (i === f.length) return true; for (const v of R.shuffle(left(f, n, i))) { f[i] = v; if (fill(i + 1)) return true; f[i] = null; } return false; }; fill(0);
+    const goal = f.slice(); for (const i of L.at || R.shuffle(range(n * n))) { if (open === want) break; f[i] = null; if (L.way ? reach(f, n, L.way) : solutions(f, n) === 1) open++; else f[i] = goal[i]; }
+    if (open < want || (L.more && reach(f, n, L.more))) return null;
+    const p = { n, start: f, goal, way: L.way, things: n === 6 && R.chance(0.5) ? null : R.sample(FORMS, n).map((q, i) => [q, i < 5 ? 0 : 'grey']) };
+    if (p.things) { const colors = R.shuffle(Object.keys(PW.COLORS)); p.things.forEach((q, i) => { if (!q[1]) q[1] = colors[i]; }); }
+    return PW.kinds.sudoku.check(p) ? null : p;
+  });
   PW.kind({
-    id: 'sudoku', area: 'think', long: true, from: 5, name: 'Each one only once', line: 'sudoku', test: '', trains: 'thinking step by step, looking in several directions',
+    id: 'sudoku', area: 'think', chapter: PW.since(3), long: true, from: 5, name: 'Each one only once', line: 'sudoku', test: '', trains: 'thinking step by step, looking in several directions',
     icon: () => [PW.field(6, 6, 88, 88), PW.line('M50 12V88M12 50H88', 'line', 2.5), ...[['circle', 'red', 28, 28], ['star', 'yellow', 72, 28], ['star', 'yellow', 28, 72]].map(([a, c, x, y]) => PW.shape(a, c, x, y, 30)), PW.hole(56, 56, 32)],
-    make: (level, R) => PW.until(() => {
-      const L = SSTEPS[level], n = L.n, f = Array(n * n).fill(null), want = R.int(...L.open); let open = 0;
-      const fill = (i) => { if (i === f.length) return true; for (const v of R.shuffle(left(f, n, i))) { f[i] = v; if (fill(i + 1)) return true; f[i] = null; } return false; }; fill(0);
-      const goal = f.slice(); for (const i of R.shuffle(range(n * n))) { if (open === want) break; f[i] = null; if (L.way ? reach(f, n, L.way) : solutions(f, n) === 1) open++; else f[i] = goal[i]; }
-      if (open < want || (L.more && reach(f, n, L.more))) return null;
-      const p = { n, start: f, goal, way: L.way, things: n === 6 && R.chance(0.5) ? null : R.sample(FORMS, n).map((q, i) => [q, i < 5 ? 0 : 'grey']) };
-      if (p.things) { const colors = R.shuffle(Object.keys(PW.COLORS)); p.things.forEach((q, i) => { if (!q[1]) q[1] = colors[i]; }); }
-      return PW.kinds.sudoku.check(p) ? null : p;
-    }),
+    make: (level, R) => puzzle(SSTEPS[level], R),
+    // from level 3 on the boxes count too: here every open field is the last one of its box, but not of its row and column
+    demo(R, chapter) { const x = R.int(0, 3), y = R.int(0, 3); return puzzle(chapter < 3 ? SSTEPS[1] : { n: 4, open: [3, 3], way: 'last', at: [y * 4 + x, y * 4 + ((x + 2) % 4), ((y + 2) % 4) * 4 + x] }, R); },
     check(p) {
       const n = solutions(p.start.slice(), p.n); if (n !== 1) return n ? 'several solutions' : 'no solution';
       if (linesOf(p.n).some((l) => new Set(l.map((i) => p.goal[i])).size !== p.n) || p.start.some((v, i) => v !== null && v !== p.goal[i])) return 'the solution is wrong';
@@ -423,7 +429,7 @@
       const light = g(), above = g(), soil = [], things = [], f = p.start.slice(), mine = p.start.map((v) => v === null);
       for (let y = 0; y < n / bh; y++) for (let x = 0; x < n / bw; x++) svg.append(PW.field(x0 + x * (bw * c + B), y0 + y * (bh * c + B), bw * c + 2 * M, bh * c + 2 * M));
       svg.append(light); const inner = []; for (let i = 0; i < n * n; i++) { const [x, y] = at(i); if (i % bw && i % n) inner.push(`M${x - c / 2} ${y - c / 2 + 7}V${y + c / 2 - 7}`); if (Math.floor(i / n) % bh) inner.push(`M${x - c / 2 + 7} ${y - c / 2}H${x + c / 2 - 7}`); } svg.append(PW.line(inner.join(''), 'shade', 2.5));
-      let chosen = null, held = null, busy = 0, over = false, dimmed = [];
+      let chosen = null, held = null, busy = 0, over = false, dimmed = [], why = null;
       f.forEach((v, i) => {
         const [x, y] = at(i); if (!mine[i]) { things[i] = g(x, y, 1, 0, art(v, 0, 0, c)); svg.append(things[i]); return; }
         soil[i] = PW.rect(x - c / 2 + 4.5, y - c / 2 + 4.5, c - 9, c - 9, c * 0.13, '#e3eae9', { stroke: '#e3eae9', width: 4 }); svg.append(soil[i]); ui.tap(soil[i], () => field(i));
@@ -448,7 +454,7 @@
       /** a thing goes back to the pad */
       async function fly(v, [x, y], to) { const e = g(x, y, 1, 0, art(v, 0, 0, c)); svg.append(e); await ui.tween(360, (t) => e.setAttribute('transform', PW.move(PW.lerp(x, to.x, t), PW.lerp(y, to.y, t), PW.lerp(1, 0.9, t)))); e.remove(); }
       async function put(i, v) {
-        const old = f[i]; if (old === v) return; f[i] = v; show(i, v); ui.snd('put');
+        const old = f[i]; if (old === v) return; f[i] = v; show(i, v); ui.snd('put'); why?.remove(); why = null;
         const same = L.near[i].filter((j) => f[j] === v), good = v === p.goal[i];
         if (same.length) {
           // two equal things light up together with the line they share; the one that does not belong there goes back
@@ -470,6 +476,8 @@
       return {
         next() {
           if (over || busy) return { wait: true }; if (held !== null) { const i = [...bad(), ...open()].find((j) => p.goal[j] === held); return i === undefined ? { tap: pad[held].e } : { tap: soil[i] }; }
+          // the example shows the reason too: the box, row or column where only one is missing
+          const l = ui.demo && !why && best().line; if (l) { why = g(); why.append(...l.map((j) => tile(j, 0.4))); light.append(why); busy++; ui.wait(1000).then(() => { busy--; }); return { wait: true }; }
           const i = chosen !== null && f[chosen] !== p.goal[chosen] ? chosen : best().i; if (i === undefined) return { wait: true }; return chosen === i ? { tap: pad[p.goal[i]].e } : { tap: soil[i] };
         },
         clue(no) {

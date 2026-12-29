@@ -51,6 +51,7 @@
   const STROKES = ['M-34 -34H34', 'M34 -34V34', 'M34 34H-34', 'M-34 34V-34', 'M-34 -34L34 34', 'M34 -34L-34 34'], CO = ['blue', 'blue', 'blue', 'blue', 'red', 'red'];
   const strokes = (bits, x = 50, y = 50, k = 1) => g(x, y, k, 0, STROKES.map((d, i) => (bits >> i) & 1 ? PW.line(d, CO[i], 9) : null));
   const JOIN = { or: (a, b) => a | b, xor: (a, b) => a ^ b, and: (a, b) => a & b };
+  const LESS = [(a, b) => a & ~b, (a, b) => b & ~a], COUNTS = [(a, b) => a + b, (a, b) => Math.abs(a - b)];         // never meant, but a child could see them: so they may not lead to another card
   const cellArt = (c, x, y) => (typeof c === 'number' ? strokes(c, x, y) : PW.figure(c, x, y));
 
   function figures(rule, n, R) {
@@ -62,7 +63,7 @@
     return (r, c) => { const f = {}; for (const k in rule) f[k] = v[k][RULES[rule[k]](r, c, n)]; if (f.size === 2) delete f.size; if (!f.open) delete f.open; if (f.n === 1) delete f.n; return f; };
   }
   /** everything that a known rule could say about the empty field, property by property */
-  function possible(cells, n, get) {
+  function possible(cells, n, get, many) {
     const v = (r, c) => get(cells[r * n + c]), last = n - 1, out = new Set(), rows = range(n), full = rows.slice(0, last), known = rows.slice(0, last);
     const eq = (l) => l.every((x) => x === l[0]);
     if (full.every((r) => eq(rows.map((c) => v(r, c)))) && eq(known.map((c) => v(last, c)))) out.add(v(last, 0));       // the same in a row
@@ -74,6 +75,7 @@
         if ([0, 1].every((r) => v(r, 2) - v(r, 1) === v(r, 1) - v(r, 0)) && v(0, 1) - v(0, 0) === v(1, 1) - v(1, 0) && v(2, 1) - v(2, 0) === v(0, 1) - v(0, 0)) out.add(2 * v(2, 1) - v(2, 0));
         if ([0, 1].every((c) => v(2, c) - v(1, c) === v(1, c) - v(0, c)) && v(1, 0) - v(0, 0) === v(1, 1) - v(0, 1) && v(1, 2) - v(0, 2) === v(1, 0) - v(0, 0)) out.add(2 * v(1, 2) - v(0, 2));
       }
+      if (many) for (const f of COUNTS) { if ([0, 1].every((r) => f(v(r, 0), v(r, 1)) === v(r, 2))) out.add(f(v(2, 0), v(2, 1))); if ([0, 1].every((c) => f(v(0, c), v(1, c)) === v(2, c))) out.add(f(v(0, 2), v(1, 2))); }
     } else if (typeof v(0, 0) === 'number') { out.add(v(1, 0) + v(0, 1) - v(0, 0)); }
     return out;
   }
@@ -82,10 +84,10 @@
   function fits(p, card) {
     if (typeof card === 'number') {
       const c = p.cells, out = new Set();
-      for (const f of Object.values(JOIN)) { if (f(c[0], c[1]) === c[2] && f(c[3], c[4]) === c[5]) out.add(f(c[6], c[7])); if (f(c[0], c[3]) === c[6] && f(c[1], c[4]) === c[7]) out.add(f(c[2], c[5])); }
+      for (const f of [...Object.values(JOIN), ...LESS]) { if (f(c[0], c[1]) === c[2] && f(c[3], c[4]) === c[5]) out.add(f(c[6], c[7])); if (f(c[0], c[3]) === c[6] && f(c[1], c[4]) === c[7]) out.add(f(c[2], c[5])); }
       return out.has(card);
     }
-    return PROPS.every((k) => possible(p.cells, p.n, prop(k)).has(prop(k)(card)));
+    return PROPS.every((k) => possible(p.cells, p.n, prop(k), k === 'n').has(prop(k)(card)));
   }
 
   PW.kind({
@@ -114,8 +116,8 @@
       return ui.choice({
         ask: { w, h: w, draw: () => range(n * n, (i) => { const [x, y] = at(i); return (cell[i] = g(0, 0, 1, 0, i < n * n - 1 ? [FIELD(x, y, c), cellArt(p.cells[i], x + c / 2, y + c / 2)] : HOLE(x, y, c))); }) },
         card: { w: 100, h: 100 }, cards: p.cards.map((q) => () => cellArt(q, 50, 50)), answer: p.answer, gap: { x: w - c / 2, y: w - c / 2 },
-        // first a whole row, then a whole column, then the row with the hole
-        clue: async () => { const lines = [range(n), range(n, (r) => r * n), range(n, (i) => n * (n - 1) + i)]; for (const l of lines) { ui.ring(l.map((i) => cell[i]), { ms: 1500 }); await ui.wait(1650); } },
+        // first a whole row, then a whole column, then the row with the hole; strokes are put together in rows only
+        clue: async () => { const lines = [range(n), typeof p.cells[0] === 'number' ? range(n, (i) => n + i) : range(n, (r) => r * n), range(n, (i) => n * (n - 1) + i)]; for (const l of lines) { ui.ring(l.map((i) => cell[i]), { ms: 1500 }); await ui.wait(1650); } },
       });
     },
   });
@@ -190,7 +192,7 @@
   });
 
   /* ================================================================== the seesaw */
-  const FRUIT = ['red-apple', 'pear', 'lemon', 'strawberry', 'tangerine', 'grapes', 'watermelon', 'banana'], MOST = 12;
+  const FRUIT = ['strawberry', 'tangerine', 'lemon', 'banana', 'red-apple', 'pear', 'grapes', 'watermelon'], MOST = 12;             // from light to heavy
   const total = (side, w) => Object.entries(side).reduce((n, [k, c]) => n + c * w[k], 0), things = (side) => Object.values(side).reduce((a, b) => a + b, 0);
   const clean = (side) => { const o = {}; for (const k of Object.keys(side).sort()) if (side[k]) o[k] = side[k]; return o; };
   const sum = (...l) => { const o = {}; for (const x of l) for (const k in x) o[k] = (o[k] || 0) + x[k]; return clean(o); };
@@ -200,10 +202,10 @@
     return all.map((k, i) => { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per); return PW.pic(k, x + ((i % per) - (inRow - 1) / 2) * size * 0.93, y - size * (0.47 + r * 0.93), size); });
   }
   PW.kind({
-    id: 'scales', area: 'think', from: 4, name: 'Make the seesaw level', line: 'scales', test: 'Figure Weights', trains: 'comparing amounts, drawing conclusions; the beginning of algebra',
+    id: 'scales', area: 'think', chapter: PW.since(3), from: 4, name: 'Make the seesaw level', line: 'scales', test: 'Figure Weights', trains: 'comparing amounts, drawing conclusions; the beginning of algebra',
     icon: () => [PW.s('path', { d: 'M50 62L64 90H36Z', fill: PW.COLORS.yellow }), PW.rect(4, 56, 92, 7, 3.5, 'ink'), PW.pic('red-apple', 20, 42, 28), PW.pic('red-apple', 80, 42, 28)],
     make: (level, R) => PW.until(() => {
-      const [a, b, c] = R.sample(FRUIT, 3), one = (x, n) => ({ [x]: n }); let rules = [], ask, right, w;
+      const [a, b, c] = ['a', 'b', 'c'], one = (x, n) => ({ [x]: n }); let rules = [], ask, right, w;
       if (level === 1) { w = { [a]: 1 }; ask = one(a, R.int(1, 5)); right = { ...ask }; }
       else if (level === 2) { w = { [a]: 1, [b]: R.int(2, 3) }; const n = R.int(1, 3); ask = sum(one(a, n), one(b, R.int(1, 2))); right = { ...ask }; }
       else {
@@ -224,7 +226,10 @@
       const list = [], n = level < 3 ? 3 : level < 7 ? 4 : 5; let tries = 0;
       while (list.length < n - 1 && tries++ < 60) { let q; if (level === 2) q = clean({ [a]: R.int(0, 4), [b]: R.int(0, 2) }); else q = one(a, right[a] + R.pick([-3, -2, -1, 1, 2, 3])); if (!things(q) || things(q) > MOST || q[a] < 1 || total(q, w) === total(right, w) || list.some((o) => same(o, q))) continue; list.push(q); }
       if (list.length < n - 1) return null;
-      const cards = [clean(right), ...list].sort((q, t) => total(q, w) - total(t, w)), p = { rules, ask: clean(ask), cards, answer: cards.findIndex((q) => same(q, clean(right))), w };
+      const cards = [clean(right), ...list].sort((q, t) => total(q, w) - total(t, w)), answer = cards.findIndex((q) => same(q, clean(right)));
+      // the fruit comes last, so that a heavy thing here is a heavy thing in the kitchen too
+      const order = Object.keys(w).sort((q, t) => w[q] - w[t]), fruit = R.sample(range(FRUIT.length), order.length).sort((q, t) => q - t).map((i) => FRUIT[i]), named = (side) => clean(Object.fromEntries(Object.entries(side).map(([k, v]) => [fruit[order.indexOf(k)], v])));
+      const p = { rules: rules.map((r) => r.map(named)), ask: named(ask), cards: cards.map(named), answer, w: named(w) };
       return PW.kinds.scales.check(p) ? null : p;
     }),
     /** tries all weights from 1 to 12: whatever weights agree with the rules, only the right card may balance, and it always does */
@@ -267,7 +272,7 @@
   /* the little stories: put in, take out, k bags with n in each, shared out on plates, something happens under a cloth */
   const result = (steps) => { let n = 0, last = 0; for (const [what, a, b] of steps) { if (what === 'put' || what === 'lay') n += a; else if (what === 'take') n -= a; else if (what === 'bags') n += a * b; else if (what === 'share') n = a / b; else if (what === 'secret') { last = b - a; n = Math.abs(last); } } return n; };
   PW.kind({
-    id: 'count', area: 'think', from: 4, name: 'How many are there now?', line: 'count', test: 'Arithmetic', trains: 'counting on, adding and taking away in the head, holding a number in mind',
+    id: 'count', area: 'think', chapter: PW.since(3, 5, 7, 8, 9), from: 4, name: 'How many are there now?', line: 'count', test: 'Arithmetic', trains: 'counting on, adding and taking away in the head, holding a number in mind',
     icon: () => [PW.pic('red-apple', 32, 28, 30), PW.pic('red-apple', 62, 24, 30), PW.cut('M10 44H90L80 90H20Z', 'wood'), PW.text('?', 50, 67, 38, 'white')],
     make: (level, R) => PW.until(() => {
       const thing = R.pick(THINGS), a = R.int(1, 9), b = R.int(1, 9), c = R.int(1, 8), k = R.int(2, 5), n = R.int(2, 6); let steps, ok = true;

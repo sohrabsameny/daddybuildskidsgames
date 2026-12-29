@@ -99,32 +99,35 @@
     return sameTurned3(f, f.map(([x, y, z]) => [-x, y, z])) ? null : f;
   }
   const clear3 = (c) => { const l = seen(c); return l.every((q) => q.all >= 2) && l.reduce((a, q) => a + q.all, 0) >= c.length * 3.3; };
+  const figure = (L, R) => PW.until(() => {
+    const color = R.pick(['red', 'green', 'blue', 'plum']); let p;
+    if (L.shapes) {
+      const l = R.sample(LOOSE, L.cards), a = R.pick([90, 180, 270]); if (l[0] === 'star' || (l[0] === 'half' && a === 0)) return null;
+      p = { mode: 'shape', color, ask: l[0], cards: R.shuffle(l.map((q, i) => ({ f: q, a: i ? R.int(0, 3) * 90 : a, right: i ? 0 : 1 }))) };
+    } else if (L.bends) {
+      const f = bent(L, R); if (!f) return null; const show = (c) => { const l = R.shuffle(L.up ? [UPRIGHT, times(UPRIGHT, UPRIGHT), times(UPRIGHT, times(UPRIGHT, UPRIGHT))] : TURNS.slice(1)); return l.map((m) => ({ f: turned3(c, m), m })).find((q) => clear3(q.f) && JSON.stringify(q.f) !== JSON.stringify(f)); };
+      if (!clear3(f)) return null; const right = show(f); if (!right) return null; const cards = [{ ...right, right: 1 }], other = level3(f.map(([x, y, z]) => [-x, y, z]));
+      for (let i = 0; cards.length < L.cards && i < 40; i++) { let c = other; if (i % 2 && !L.up) { c = bent(L, R); if (!c || c.length !== f.length || sameTurned3(c, f)) continue; } const q = show(c); if (q && !cards.some((o) => JSON.stringify(o.f) === JSON.stringify(q.f))) cards.push({ f: q.f, right: 0 }); }
+      if (cards.length < L.cards) return null; p = { mode: 'space', color, ask: f, cards: R.shuffle(cards) };
+    } else {
+      const n = R.int(...L.n), f = grown(n, R); if (L.mark) f[R.int(0, n - 1)][2] = 1; if ((L.flip && sameTurned(f, flip(f))) || (four(f).length && JSON.stringify(quarter(f)) === JSON.stringify(settle(f)))) return null;
+      const angle = () => (L.slant ? R.pick([45, 90, 135, 180, 225, 270, 315]) : R.pick([90, 180, 270])), pool = [], a = angle(); if (a % 90 === 0 && JSON.stringify(four(f)[a / 90]) === JSON.stringify(settle(f))) return null;
+      if (L.flip) for (let i = 0; i < 12; i++) pool.push(flip(f));
+      if (L.move) for (let i = 0; i < 12; i++) { const c = f.map((q) => q.slice()), [x, y] = R.pick(c), [u, v] = R.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), k = R.int(0, n - 1); if (c.some((q) => q[0] === x + u && q[1] === y + v)) continue; c[k] = [x + u, y + v, c[k][2]]; if (linked(c)) pool.push(settle(c)); }
+      if (L.mark) for (let i = 0; i < 4; i++) { const c = f.map((q) => [q[0], q[1], 0]); c[R.int(0, n - 1)][2] = 1; pool.push(c, flip(c)); }
+      if (!L.flip && !L.move) for (let i = 0; i < 12; i++) pool.push(grown(n, R));
+      const cards = [{ f, a, right: 1 }], look = (c) => (c.a % 90 ? `${c.a % 90}|` : '') + JSON.stringify(four(c.f)[Math.floor(c.a / 90)]);
+      for (const c of L.flip ? pool : R.shuffle(pool)) { const q = { f: c, a: angle(), right: 0 }; if (cards.length < L.cards && !sameTurned(c, f) && (L.flip || !sameTurned(flip(c), f)) && !cards.some((o) => look(o) === look(q)) && cards.filter((o) => sameTurned(o.f, c)).length < (L.flip ? (L.move || L.mark ? 2 : 3) : 1)) cards.push(q); }
+      if (cards.length < L.cards) return null; p = { mode: 'flat', color, ask: f, cards: R.shuffle(cards) };
+    }
+    p.answer = p.cards.findIndex((c) => c.right); p.cards.forEach((c) => delete c.right); return p;
+  });
   PW.kind({
-    id: 'turn', area: 'see', from: 4, name: 'Which one is the same, only turned?', line: 'turn', test: '', trains: 'turning things in the head (useful for mathematics, building and maps)',
+    id: 'turn', area: 'see', chapter: PW.since(5, 8), from: 4, name: 'Which one is the same, only turned?', line: 'turn', test: '', trains: 'turning things in the head (useful for mathematics, building and maps)',
     icon: () => [g(28, 34, 0.5, 0, PW.cut(PW.SHAPES.boot, 'red')), g(72, 66, 0.5, 90, PW.cut(PW.SHAPES.boot, 'red')), PW.line('M54 22Q76 22 78 38M70 32L78 39L85 31', 'grey', 5)],
-    make: (level, R) => PW.until(() => {
-      const L = TSTEPS[level], color = R.pick(['red', 'green', 'blue', 'plum']); let p;
-      if (L.shapes) {
-        const l = R.sample(LOOSE, L.cards), a = R.pick([90, 180, 270]); if (l[0] === 'star' || (l[0] === 'half' && a === 0)) return null;
-        p = { mode: 'shape', color, ask: l[0], cards: R.shuffle(l.map((q, i) => ({ f: q, a: i ? R.int(0, 3) * 90 : a, right: i ? 0 : 1 }))) };
-      } else if (L.bends) {
-        const f = bent(L, R); if (!f) return null; const show = (c) => { const l = R.shuffle(L.up ? [UPRIGHT, times(UPRIGHT, UPRIGHT), times(UPRIGHT, times(UPRIGHT, UPRIGHT))] : TURNS.slice(1)); return l.map((m) => ({ f: turned3(c, m), m })).find((q) => clear3(q.f) && JSON.stringify(q.f) !== JSON.stringify(f)); };
-        if (!clear3(f)) return null; const right = show(f); if (!right) return null; const cards = [{ ...right, right: 1 }], other = level3(f.map(([x, y, z]) => [-x, y, z]));
-        for (let i = 0; cards.length < L.cards && i < 40; i++) { let c = other; if (i % 2 && !L.up) { c = bent(L, R); if (!c || c.length !== f.length || sameTurned3(c, f)) continue; } const q = show(c); if (q && !cards.some((o) => JSON.stringify(o.f) === JSON.stringify(q.f))) cards.push({ f: q.f, right: 0 }); }
-        if (cards.length < L.cards) return null; p = { mode: 'space', color, ask: f, cards: R.shuffle(cards) };
-      } else {
-        const n = R.int(...L.n), f = grown(n, R); if (L.mark) f[R.int(0, n - 1)][2] = 1; if ((L.flip && sameTurned(f, flip(f))) || (four(f).length && JSON.stringify(quarter(f)) === JSON.stringify(settle(f)))) return null;
-        const angle = () => (L.slant ? R.pick([45, 90, 135, 180, 225, 270, 315]) : R.pick([90, 180, 270])), pool = [], a = angle(); if (a % 90 === 0 && JSON.stringify(four(f)[a / 90]) === JSON.stringify(settle(f))) return null;
-        if (L.flip) for (let i = 0; i < 12; i++) pool.push(flip(f));
-        if (L.move) for (let i = 0; i < 12; i++) { const c = f.map((q) => q.slice()), [x, y] = R.pick(c), [u, v] = R.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), k = R.int(0, n - 1); if (c.some((q) => q[0] === x + u && q[1] === y + v)) continue; c[k] = [x + u, y + v, c[k][2]]; if (linked(c)) pool.push(settle(c)); }
-        if (L.mark) for (let i = 0; i < 4; i++) { const c = f.map((q) => [q[0], q[1], 0]); c[R.int(0, n - 1)][2] = 1; pool.push(c, flip(c)); }
-        if (!L.flip && !L.move) for (let i = 0; i < 12; i++) pool.push(grown(n, R));
-        const cards = [{ f, a, right: 1 }], look = (c) => (c.a % 90 ? `${c.a % 90}|` : '') + JSON.stringify(four(c.f)[Math.floor(c.a / 90)]);
-        for (const c of L.flip ? pool : R.shuffle(pool)) { const q = { f: c, a: angle(), right: 0 }; if (cards.length < L.cards && !sameTurned(c, f) && (L.flip || !sameTurned(flip(c), f)) && !cards.some((o) => look(o) === look(q)) && cards.filter((o) => sameTurned(o.f, c)).length < (L.flip ? (L.move || L.mark ? 2 : 3) : 1)) cards.push(q); }
-        if (cards.length < L.cards) return null; p = { mode: 'flat', color, ask: f, cards: R.shuffle(cards) };
-      }
-      p.answer = p.cards.findIndex((c) => c.right); p.cards.forEach((c) => delete c.right); return p;
-    }),
+    make: (level, R) => figure(TSTEPS[level], R),
+    // from level 5 on a mirror image does not count: the example has two of them beside the right figure
+    demo: (R, chapter) => figure(chapter === 5 ? { n: [4, 4], flip: 1, cards: 3 } : TSTEPS[chapter], R),
     check(p) {
       const same = p.mode === 'shape' ? (c) => c.f === p.ask : p.mode === 'flat' ? (c) => sameTurned(c.f, p.ask) : (c) => sameTurned3(c.f, p.ask), ok = p.cards.map(same), n = ok.filter(Boolean).length;
       if (p.mode === 'space' && ![p.ask, ...p.cards.map((c) => c.f)].every((c) => seen(c).every((q) => q.all >= 2))) return 'a cube cannot be seen';
@@ -160,7 +163,7 @@
     return p.h.reduce((a, b) => a + b, 0);
   }
   PW.kind({
-    id: 'cubes', area: 'see', from: 5, name: 'How many cubes?', line: 'cubes', test: '', trains: 'imagining what cannot be seen, counting in groups',
+    id: 'cubes', area: 'see', chapter: PW.since(3), from: 5, name: 'How many cubes?', line: 'cubes', test: '', trains: 'imagining what cannot be seen, counting in groups',
     icon: () => [solid(g(50, 54), [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], UNIT, 'yellow', 23, [1, 1, 1])],
     make: (level, R) => PW.until(() => {
       const [n, m, top, lo, hi, cards] = CSTEPS[level], p = { n, m, h: Array(n * m).fill(0) }, sum = heights(p, top, R);
@@ -201,7 +204,7 @@
   const HALVES = ['heart', 'triangle', 'star', 'house', 'drop', 'arrow', 'cross', 'hexagon', 'flower', 'circle'], UPSIDE = ['heart', 'triangle', 'star', 'house', 'drop', 'arrow'];
   const FSTEPS = [null, { cut: 1, kinds: ['other', 'other'] }, { cut: 1, kinds: ['half', 'other', 'other'] }, { cut: 1, kinds: ['half', 'swap', 'turned'] }, { folds: 1, straight: 1, holes: 1, cards: 3 }, { folds: 1, holes: 2, cards: 4 }, { folds: 2, straight: 1, holes: 1, cards: 4 }, { folds: 2, holes: 1, cards: 4 }, { folds: 2, holes: 2, cards: 5 }, { folds: 2, holes: 2, two: 1, cards: 5 }, { folds: 3, holes: 1, cards: 6 }];
   PW.kind({
-    id: 'fold', area: 'see', from: 5, name: 'How does it look when it is open?', line: 'fold', test: '', trains: 'thinking in steps, imagining a movement',
+    id: 'fold', area: 'see', chapter: PW.since(4, 6), from: 5, name: 'How does it look when it is open?', line: 'fold', test: '', trains: 'thinking in steps, imagining a movement',
     icon: () => [PW.s('path', { d: 'M12 16H50V84H12Z', fill: 'none', stroke: PW.TINT.grey, 'stroke-width': 3, 'stroke-dasharray': '7 6' }), PW.cut('M50 16H88V84H50Z', 'green'), PW.s('circle', { cx: 68, cy: 50, r: 9, fill: '#fff' }), PW.line('M22 34Q36 20 50 32', 'ink', 4)],
     make: (level, R) => PW.until(() => {
       const L = FSTEPS[level];
@@ -278,7 +281,7 @@
     go(0, [], 0); return good;
   }
   PW.kind({
-    id: 'parts', area: 'see', from: 5, name: 'Which pieces make the whole?', line: 'parts', test: 'Visual Puzzles', trains: 'taking shapes apart and putting them together in the head',
+    id: 'parts', area: 'see', chapter: PW.since(4, 5), from: 5, name: 'Which pieces make the whole?', line: 'parts', test: 'Visual Puzzles', trains: 'taking shapes apart and putting them together in the head',
     icon: () => [PW.cut('M10 14H56L32 50H10Z', 'blue'), PW.cut('M64 14H90V50H40Z', 'blue'), PW.line('M34 62L50 72L66 62', 'grey', 4), PW.rect(28, 76, 44, 18, 2, 'blue')],
     make: (level, R) => PW.until(() => {
       const L = PSTEPS[level], name = R.pick(L.of), whole = WHOLES[name](), right = cutUp(whole, L.k, L.cuts, R); if (!right) return null;
@@ -324,16 +327,19 @@
   const MSTEPS = [null, { w: 2, h: 3, n: [2, 3], c: 1 }, { w: 2, h: 4, n: [3, 4], c: 1 }, { w: 3, h: 4, n: [4, 5], c: 1 }, { w: 3, h: 5, n: [5, 6], c: 2 }, { w: 3, h: 5, n: [6, 8], c: 2, down: 1 }, { w: 3, h: 6, n: [8, 10], c: 3, down: 1 }, { w: 4, h: 6, n: [9, 12], c: 3, down: 1 }, { w: 3, h: 3, n: [3, 4], c: 2, both: 1 }, { w: 3, h: 3, n: [5, 6], c: 3, both: 1 }, { size: 6, n: [8, 10], c: 3, slant: 1 }];
   /** the field that lies on the other side; a = axis: x (left | right), y (above | below), d (over the corner) */
   const across = (a, x, y, W, H) => (a === 'x' ? [W - 1 - x, y] : a === 'y' ? [x, H - 1 - y] : [y, x]);
+  const mirrored = (L, R) => PW.until(() => {
+    const colors = R.sample(['red', 'yellow', 'green', 'blue', 'plum'], L.c); let W, H, axes, free;
+    if (L.slant) { W = H = L.size; axes = ['d']; free = range(W * H, (i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => x < y); }
+    else { axes = L.both ? ['x', 'y'] : [L.down && R.chance(L.down / 2) ? 'y' : 'x']; [W, H] = L.both ? [2 * L.w, 2 * L.h] : axes[0] === 'x' ? [2 * L.w, L.h] : [L.h, 2 * L.w]; free = range(W * H, (i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => (axes[0] === 'y' ? y < H / 2 : x < W / 2 && (!L.both || y < H / 2))); }
+    const n = R.int(...L.n), cells = R.sample(free, n).map(([x, y], i) => [x, y, i < L.c ? i : R.int(0, L.c - 1)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); if (new Set(cells.map((c) => c[1])).size < 2 || new Set(cells.map((c) => c[0])).size < 2) return null;
+    return { W, H, axes, colors, cells };
+  });
   PW.kind({
-    id: 'mirror', area: 'see', from: 5, name: 'Finish the other half', line: 'mirror', test: '', trains: 'exact looking, order in space, symmetry',
+    id: 'mirror', area: 'see', chapter: PW.since(4, 8, 10), from: 5, name: 'Finish the other half', line: 'mirror', test: '', trains: 'exact looking, order in space, symmetry',
     icon: () => [PW.line('M50 8V92', 'grey', 4, { dash: '8 7' }), PW.cut('M44 18C20 10 8 26 14 42C18 52 32 54 44 50ZM44 54C26 54 18 66 24 78C30 88 42 84 44 72Z', 'red'), s('path', { d: 'M56 18C80 10 92 26 86 42C82 52 68 54 56 50ZM56 54C74 54 82 66 76 78C70 88 58 84 56 72Z', fill: 'none', stroke: PW.TINT.grey, 'stroke-width': 3, 'stroke-dasharray': '6 5' })],
-    make: (level, R) => PW.until(() => {
-      const L = MSTEPS[level], colors = R.sample(['red', 'yellow', 'green', 'blue', 'plum'], L.c); let W, H, axes, free;
-      if (L.slant) { W = H = L.size; axes = ['d']; free = range(W * H, (i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => x < y); }
-      else { axes = L.both ? ['x', 'y'] : [L.down && R.chance(0.5) ? 'y' : 'x']; [W, H] = L.both ? [2 * L.w, 2 * L.h] : axes[0] === 'x' ? [2 * L.w, L.h] : [L.h, 2 * L.w]; free = range(W * H, (i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => (axes[0] === 'y' ? y < H / 2 : x < W / 2 && (!L.both || y < H / 2))); }
-      const n = R.int(...L.n), cells = R.sample(free, n).map(([x, y], i) => [x, y, i < L.c ? i : R.int(0, L.c - 1)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); if (new Set(cells.map((c) => c[1])).size < 2 || new Set(cells.map((c) => c[0])).size < 2) return null;
-      return { W, H, axes, colors, cells };
-    }),
+    make: (level, R) => mirrored(MSTEPS[level], R),
+    // 4 = two colours (another press changes the colour), and the mirror may lie; 8 = two mirrors; 10 = a slanted one
+    demo: (R, chapter) => mirrored({ 4: { w: 2, h: 3, n: [2, 2], c: 2, down: 2 }, 8: { w: 2, h: 2, n: [2, 2], c: 1, both: 1 }, 10: { size: 4, n: [3, 3], c: 1, slant: 1 } }[chapter] || MSTEPS[1], R),
     /** the finished picture must look the same in every mirror, and the given part must not be symmetric with itself */
     check(p) { const all = whole(p); for (const a of p.axes) for (const k in all) { const [x, y] = k.split(',').map(Number), m = across(a, x, y, p.W, p.H); if (all[m.join()] !== all[k]) return 'not symmetric'; } return Object.keys(all).length === p.cells.length * 2 ** p.axes.length ? '' : 'a field lies on the mirror'; },
     view(p, ui) {

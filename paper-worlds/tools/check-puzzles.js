@@ -13,6 +13,7 @@ require(path.join(root, 'js/kit.js'));
 let bad = 0;
 for (const f of fs.readdirSync(path.join(root, 'js/puzzles')).sort((a, b) => (b === 'think.js') - (a === 'think.js'))) { try { require(path.join(root, 'js/puzzles', f)); } catch (e) { bad++; console.log(`BAD  ${f}: ${e.message}`); } }
 const [want, times = 150] = process.argv.slice(2);
+if (want && want !== 'all' && !PW.kinds[want]) { console.log(`there is no kind "${want}", only: ${Object.keys(PW.kinds).join(' ')}`); process.exit(1); }
 for (const k of Object.values(PW.kinds)) {
   if (want && want !== k.id && want !== 'all') continue;
   const t0 = Date.now(), notes = [];

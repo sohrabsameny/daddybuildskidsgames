@@ -14,7 +14,10 @@
   PW.parents = (box, leave) => {
     const S = PW.save;
     const press = (label, on, fn) => { const b = h('button', { type: 'button', 'aria-pressed': on === undefined ? undefined : String(on) }, label); b.addEventListener('click', () => fn(b)); return b; };
-    const again = () => { const y = box.scrollTop; PW.keep(); PW.parents(box, leave); box.scrollTop = y; };
+    /** builds the page again; the place and the button that has the keyboard stay */
+    const again = () => { const all = () => [...box.querySelectorAll('button')], y = box.scrollTop, i = all().indexOf(document.activeElement); PW.keep(); PW.parents(box, leave); box.scrollTop = y; if (i >= 0) all()[i]?.focus({ preventScroll: true }); };
+    /** another age: what has hardly been played moves with it, and the rest of the open page is chosen anew */
+    const grow = (age) => { const more = age - S.age; S.age = age; for (const id in S.kinds) { const k = S.kinds[id]; if (!k.n) delete S.kinds[id]; else if (k.n < 4) k.at = PW.clamp(k.at + more, 1, 10); } if (S.page) S.page.plan = []; again(); };
     const level = (k) => {
       const r = PW.game.record(k.id), now = Math.round(r.at), step = (d) => { r.at = PW.clamp(now + d, 1, 10); S.kinds[k.id] = r; again(); };
       return h('span', { class: 'level' }, press('−', undefined, () => step(-1)), h('span', { class: 'bar', role: 'img', 'aria-label': `level ${now} of 10` }, PW.range(10, (i) => h('i', { class: i < now ? 'on' : '' }))), h('b', { class: 'n', 'aria-hidden': 'true' }, String(now)), press('+', undefined, () => step(1)));
@@ -30,7 +33,7 @@
       p('Ten puzzles make one page of the book, about 10 to 15 minutes. Every solved puzzle folds a new piece out of the paper. Then the page is full, evening comes, and that is a good moment to stop.'),
       h('h2', {}, 'How old is your child?'),
       p('The age only sets where each kind of puzzle starts. After that the puzzles follow your child: clean answers make them harder, many mistakes make them easier.'),
-      h('div', { class: 'set' }, PW.range(7, (i) => press(i === 6 ? '10+' : String(i + 4), S.age === i + 4, () => { S.age = i + 4; for (const id in S.kinds) if (!S.kinds[id].n) delete S.kinds[id]; if (S.page && !S.page.got.length) S.page.plan = []; again(); }))),
+      h('div', { class: 'set' }, PW.range(7, (i) => press(i === 6 ? '10+' : String(i + 4), S.age === i + 4, () => grow(i + 4)))),
       h('h2', {}, 'Voice and sound'),
       h('div', { class: 'set' }, press(`Voice: ${S.voice ? 'on' : 'off'}`, S.voice, () => { S.voice = !S.voice; if (!S.voice) PW.audio.hush(); again(); }), press(`Music and sounds: ${S.sound ? 'on' : 'off'}`, S.sound, () => { S.sound = !S.sound; if (!S.sound) PW.audio.still(); again(); })),
       p('Without the voice the listening puzzles are left out. All others explain themselves: the paper hand solves an example the first time.'),

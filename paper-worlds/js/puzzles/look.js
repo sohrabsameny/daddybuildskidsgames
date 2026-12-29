@@ -160,11 +160,11 @@
     const p = { want: neat(want), same: L.same, list: R.shuffle(list).map((b) => ({ ...b, turn: L.turn ? R.int(-L.turn, L.turn) : 0 })) }; return PW.kinds.bugs.check(p) ? null : p;
   });
   PW.kind({
-    id: 'bugs', area: 'look', from: 5, name: 'Find the same bug', line: 'bugs', test: 'Bug Search, Symbol Search', trains: 'comparing carefully',
+    id: 'bugs', area: 'look', chapter: PW.since(5), from: 5, name: 'Find the same bug', line: 'bugs', test: 'Bug Search, Symbol Search', trains: 'comparing carefully',
     icon: () => [s('circle', { cx: 50, cy: 50, r: 45, fill: PW.COLORS.green, opacity: 0.3 }), g(50, 52, 0.72, 0, paperBug({ body: 'round', color: 'red', wings: 'none', marks: 'dots', legs: 3, feelers: 'curl' }).e), s('circle', { cx: 50, cy: 50, r: 45, fill: 'none', stroke: PW.COLORS.yellow, 'stroke-width': 6 })],
     say: (p) => [p.same > 1 ? 'bugs-more' : 'bugs'],
     make: (level, R) => swarm(BSTEPS[level], R),
-    demo: (R, level = 1) => swarm(level > 4 ? { n: 6, same: 2, far: [5, 7] } : BSTEPS[1], R),
+    demo: (R, chapter) => swarm(chapter > 4 ? { n: 6, same: 2, far: [5, 7] } : BSTEPS[1], R),
     check(p) {
       const want = seen(p.want), l = p.list.map(seen), same = l.filter((b) => b === want).length, other = l.filter((b) => b !== want);
       if (same !== p.same) return `${same} bugs are the same, not ${p.same}`;
@@ -270,11 +270,11 @@
   /** so many things may lie on the sheet */
   const counts = (p) => range(Math.floor(p.list.length / 6) - 1, (i) => (i + 2) * 6);
   PW.kind({
-    id: 'collect', area: 'look', long: true, from: 4, name: 'Find them all', line: 'collect', test: 'Cancellation', trains: 'searching and staying with it',
+    id: 'collect', area: 'look', chapter: (level) => (LSTEPS[level].kind ? 7 : 1), long: true, from: 4, name: 'Find them all', line: 'collect', test: 'Cancellation', trains: 'searching and staying with it',
     icon: () => [[24, 26, 'star', 'yellow', 1], [74, 24, 'heart', 'red'], [26, 74, 'moon', 'blue'], [72, 72, 'star', 'yellow', 1]].map(([x, y, shape, color, on]) => [PW.shape(shape, color, x, y, 30), on ? s('circle', { cx: x, cy: y, r: 22, class: 'ring' }) : null]),
     say: (p) => [p.kind ? 'collect-kind' : 'collect'],
     make: (level, R) => gather(LSTEPS[level], R),
-    demo: (R, level = 1) => gather(LSTEPS[level].kind ? { n: 12, kind: BROAD } : LSTEPS[1], R),
+    demo: (R, chapter) => gather(chapter === 7 ? { n: 12, kind: BROAD } : LSTEPS[1], R),
     check(p) {
       const arts = p.arts.map(look), show = p.show.map(look), right = (i) => p.good.includes(i);
       if (alike(arts) || alike(show)) return 'two different things look the same';

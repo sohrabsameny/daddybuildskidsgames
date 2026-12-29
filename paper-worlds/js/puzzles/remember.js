@@ -100,11 +100,11 @@
     return PW.kinds.numbers.check(p) ? null : p;
   });
   PW.kind({
-    id: 'numbers', area: 'remember', from: 5, name: 'Remember the numbers', line: 'numbers', test: 'Digit Span', trains: 'keeping things in mind and putting them in order', quiet: true,
+    id: 'numbers', area: 'remember', chapter: PW.since(5, 8, 10), from: 5, name: 'Remember the numbers', line: 'numbers', test: 'Digit Span', trains: 'keeping things in mind and putting them in order', quiet: true,
     icon: () => [g(27, 50, 1, 0, PW.slip(40, 58), PW.text(3, 0, 0, 40)), g(73, 50, 1, 0, PW.slip(40, 58, 'blue'), PW.rect(-14, -23, 28, 46, 5, 'none', { stroke: 'sky', width: 2.5 })), PW.rect(47, 15, 52, 70, 11, 'none', { stroke: '#f0a51e', width: 5 })],
     say: (p) => [ruleLine(p)],
     make: (level, R) => numbers(NSTEPS[level], R, level < 3),
-    demo: (R, level = 1) => { const { rule, letters } = NSTEPS[level]; return numbers({ rule, n: rule === 'size' ? 3 - (letters ? 1 : 0) : 2, digits: 9, letters: letters && 1 }, R, true); },
+    demo: (R, chapter) => { const { rule, letters } = NSTEPS[chapter]; return numbers({ rule, n: rule === 'size' ? 3 - (letters ? 1 : 0) : 2, digits: 9, letters: letters && 1 }, R, true); },
     /** finds the answer again with cards that are taken away: always the first, the last or the smallest one that is left */
     check(p) {
       const left = p.row.slice(), out = [];
@@ -207,11 +207,11 @@
     return PW.kinds.remember.check(p) ? null : p;
   });
   PW.kind({
-    id: 'remember', area: 'remember', from: 4, name: 'What was on the tray?', line: 'remember', test: 'Picture Memory', trains: 'looking closely and keeping pictures in mind',
+    id: 'remember', area: 'remember', chapter: PW.since(7), from: 4, name: 'What was on the tray?', line: 'remember', test: 'Picture Memory', trains: 'looking closely and keeping pictures in mind',
     icon: () => [PW.rect(6, 22, 88, 60, 12, 'wood'), PW.rect(13, 29, 74, 46, 7, 'paper'), PW.pic('duck', 32, 52, 34), PW.rect(50, 18, 46, 68, 6, 'blue'), PW.rect(59, 35, 28, 34, 6, 'none', { stroke: 'sky', width: 3.5, dash: '7 6' })],
     say: (p) => [p.row ? 'remember-row' : 'remember'],
     make: (level, R) => tray(RSTEPS[level], R),
-    demo: (R, level = 1) => tray(level > 6 ? { n: 2, cards: 4, fields: 4, row: 1 } : { n: 1, cards: 3, fields: 3 }, R),
+    demo: (R, chapter) => tray(chapter > 6 ? { n: 2, cards: 4, fields: 4, row: 1 } : { n: 1, cards: 3, fields: 3 }, R),
     check(p) {
       const seen = new Set(p.cards), fields = (x) => FIELDS.filter((f) => f.includes(x)).length;
       if (seen.size !== p.cards.length || new Set(p.show).size !== p.show.length) return 'a picture is there twice';
@@ -367,11 +367,11 @@
     return { e, leap(on) { sit.setAttribute('display', on ? 'none' : 'inline'); away.setAttribute('display', on ? 'inline' : 'none'); } };
   };
   PW.kind({
-    id: 'frog', area: 'remember', from: 4, name: 'Follow the frog', line: 'frog', test: 'Spatial Span (Corsi)', trains: 'remembering a way',
+    id: 'frog', area: 'remember', chapter: PW.since(7), from: 4, name: 'Follow the frog', line: 'frog', test: 'Spatial Span (Corsi)', trains: 'remembering a way',
     icon: () => [PW.rect(3, 3, 94, 94, 16, 'sky'), ...[[24, 74], [50, 34], [78, 66]].map(([x, y]) => s('circle', { cx: x, cy: y, r: 17, fill: PW.COLORS.green })), PW.line('M24 74Q28 38 50 34Q70 36 78 66', 'white', 4, { dash: '1 9' }), g(78, 66, 0.3, 150, paperFrog('blue', 'yellow').e)],
     say: (p) => [p.back ? 'frog-back' : 'frog'],
     make: (level, R) => pond(FSTEPS[level], R),
-    demo: (R, level = 1) => pond({ n: 2, pads: 4, back: level > 6 }, R),
+    demo: (R, chapter) => pond({ n: 2, pads: 4, back: chapter > 6 }, R),
     check(p) {
       const n = p.pads.length, seq = p.seq;
       if (new Set(seq).size !== seq.length || seq.some((i) => !p.pads[i])) return 'the way uses a pad twice';

@@ -85,8 +85,11 @@
   function whole(world, onPhrase) {
     const T = PW.TUNES[world], spb = 60 / T.bpm, all = T.phrases.map((_, i) => PW.readPhrase(T, i)); let sum = 0; const at = all.map((p) => { const t = sum; sum += p.beats * spb; return t; });
     still(); const me = tune = { src: [], timers: [], off() { this.timers.forEach(clearTimeout); } };
-    const t0 = on() ? ctx.currentTime + 0.1 : 0;
-    all.forEach((p, i) => me.timers.push(setTimeout(() => { if (tune !== me) return; if (on()) play(p.notes, spb, t0 + at[i], 0.85, me.src); onPhrase?.(i); }, Math.max(0, (at[i] * 1000 - 250) / PW.speed))));
+    // the sound may still be waking up (the first press after a break): then everything begins a little later
+    const late = ctx && !on() && PW.save.sound ? 350 : 0; let t0 = null;
+    all.forEach((p, i) => me.timers.push(setTimeout(() => {
+      if (tune !== me) return; if (on()) { if (t0 === null) t0 = ctx.currentTime + (i ? 0.25 : 0.1) - at[i]; play(p.notes, spb, t0 + at[i], 0.85, me.src); } onPhrase?.(i);
+    }, late + Math.max(0, (at[i] * 1000 - 250) / PW.speed))));
     return sum;
   }
   /** stops the music softly */
@@ -109,7 +112,7 @@
     return clips.get(id);
   }
   function hush() {
-    const old = speaking; speaking = null; if (!old) return;
+    const old = speaking; speaking = null; if (!old) return; duck(false);
     if (old.src) try { old.src.stop(); } catch (e) { /* over */ }
     if (old.tts) speechSynthesis.cancel(); old.end();
   }

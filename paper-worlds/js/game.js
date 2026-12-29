@@ -43,7 +43,7 @@
     const all = PW.save.kinds; if (all[id]) return all[id];
     const known = Object.keys(all).filter((i) => all[i].n > 1 && PW.kinds[i] && PW.kinds[i].area !== 'make').map((i) => all[i].at - first(PW.kinds[i]));
     const more = known.length > 2 ? PW.clamp((known.reduce((a, b) => a + b, 0) / known.length) * 0.8, -3, 4) : 0;
-    return { at: PW.clamp(first(PW.kinds[id]) + more, 1, 8), best: 0, n: 0, last: 0 };
+    return { at: PW.clamp(first(PW.kinds[id]) + more, 1, 8), best: 0, n: 0, last: 0, seen: 0 };
   }
   /** ten puzzles from different areas; what was played longest ago comes first */
   function plan() {
@@ -71,7 +71,7 @@
   function learn(id, level, r) {
     const k = PW.save.kinds[id] = record(id), slips = r.mistakes / (PW.kinds[id].long ? 2 : 1) + r.hints, more = level > k.best;
     const score = r.helped ? 0 : slips < 0.6 ? 1 : slips < 1.6 ? 0.65 : slips < 2.6 ? 0.3 : 0, hoped = 1 / (1 + Math.exp((level - k.at - 1) * 1.1));
-    k.n++; k.last = 1 + Math.max(0, ...Object.values(PW.save.kinds).map((x) => x.last));
+    k.n++; k.seen |= 1 << PW.chapter(PW.kinds[id], level); k.last = 1 + Math.max(0, ...Object.values(PW.save.kinds).map((x) => x.last));
     k.at = PW.clamp(k.at + (k.n < 4 ? 2.4 : 1.2) * (score - hoped), 1, 10); if (!r.helped) k.best = Math.max(k.best, level);
     return more && !r.helped && k.n > 1;
   }
@@ -111,9 +111,9 @@
 
   /** the paper hand solves a small example first */
   async function example(kind, t, level) {
-    app.classList.add('example'); const p = kind.demo ? kind.demo(PW.random(3), level) : kind.make(1, PW.random(3)); p.level = p.level || 1;
+    app.classList.add('example'); const p = PW.example(kind, level, PW.random(3));
     const over = PW.sheet.open(kind, p, { demo: true, max: kind.steps }); onGo = () => PW.sheet.skip(); go.classList.add('on');
-    if (kind.line) PW.audio.say(kind.line); await over; if (t !== step) return;
+    if (kind.line) PW.audio.say(kind.say ? kind.say(p) : kind.line); await over; if (t !== step) return;
     onGo = null; go.classList.remove('on'); app.classList.remove('example');
   }
   function slide(name) { sheet.classList.remove('in', 'out'); void sheet.offsetWidth; sheet.classList.add(name); }
@@ -122,13 +122,18 @@
     const p = page(), slot = p.got.length, id = chosen && PW.kinds[chosen] ? chosen : p.plan[slot], kind = PW.kinds[id], k = record(id);
     const level = PW.clamp(Math.round(k.at) + (chosen ? 0 : slot === 0 ? -1 : slot === PAGE - 1 ? 1 : 0), 1, 10);
     const t = show('puzzle'); row(); slide('in'); PW.audio.play('page');
-    if (!k.n) { await example(kind, t, level); if (t !== step) return; slide('in'); PW.audio.play('page'); }
+    // the first puzzle of its kind, or of a new chapter: the hand shows how it goes
+    if (!((k.seen >> PW.chapter(kind, level)) & 1)) { await example(kind, t, level); if (t !== step) return; slide('in'); PW.audio.play('page'); }
     const puzzle = kind.make(level, PW.random(Math.random() * 4e9)); puzzle.level = level;
-    const solving = PW.sheet.open(kind, puzzle); if (!kind.quiet) PW.audio.say(kind.say ? kind.say(puzzle) : kind.line);
+    let gold = 0;
+    const solving = PW.sheet.open(kind, puzzle, {
+      // it counts from the moment it is solved, even if the child goes home at once
+      solved(r) { const better = learn(id, level, r); gold = kind.area !== 'make' && !r.helped && (slot === PAGE - 1 || better) ? 1 : 0; p.got.push(gold); if (r.art) p.art = r.art; PW.keep(); },
+    });
+    if (!kind.quiet) PW.audio.say(kind.say ? kind.say(puzzle) : kind.line);
     offer(false);
     const r = await solving; if (t !== step) return;
-    const better = learn(id, level, r), gold = kind.area !== 'make' && !r.helped && (slot === PAGE - 1 || better) ? 1 : 0;
-    p.got.push(gold); if (r.art) p.art = r.art; PW.keep(); clearTimeout(idle); app.classList.remove('offer');
+    clearTimeout(idle); app.classList.remove('offer');
     const words = praise(r, gold); if (words) await Promise.race([PW.audio.say(words), sleep(2600)]);
     if (t !== step) return;
     slide('out'); PW.audio.play('page'); await sleep(PW.calm ? 60 : 480); if (t === step) gift(p, slot, gold);
@@ -151,7 +156,9 @@
   async function gift(p, slot, gold) {
     const t = show('gift');
     if (shown && shown.p === p && shown.got === slot && PW.world.book) { if (p.art) PW.world.art(PW.artCanvas(p.art)); } else book(p, slot);
-    PW.audio.phrase(p.world, slot, gold); await Promise.race([PW.world.rise(slot, gold), sleep(16000)]); if (t !== step) return;      // the way goes on even if a device loses its 3-D shown = { p, got: slot + 1 };
+    // the way goes on even if a device loses its 3-D
+    PW.audio.phrase(p.world, slot, gold); await Promise.race([PW.world.rise(slot, gold), sleep(16000)]); if (t !== step) return;
+    shown = { p, got: slot + 1 };
     if (slot < PAGE - 1) { await arrow(); if (t === step) play(); return; }
     // the page is full: evening comes, the lamps shine and the whole melody is heard
     await sleep(900); if (t !== step) return;
@@ -200,11 +207,11 @@
   press(full, () => { try { const on = document.fullscreenElement || document.webkitFullscreenElement; const r = on ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : can.call(app); r?.catch?.(() => {}); } catch (e) { /* not allowed here */ } });
   // the page for parents opens when the wheel is held for a moment, or with the keyboard
   const gear = $('#b-gear'); let hold = 0; const letGo = () => { clearTimeout(hold); gear.classList.remove('hold'); }, parents = () => { letGo(); show('parents'); PW.parents($('#parents'), home); $('#parents').scrollTop = 0; };
-  gear.addEventListener('pointerdown', () => { PW.audio.unlock(); gear.classList.add('hold'); hold = setTimeout(parents, 1200); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) gear.addEventListener(e, letGo); gear.addEventListener('click', (e) => { if (e.detail === 0) parents(); });
+  gear.addEventListener('pointerdown', () => { PW.audio.unlock(); gear.classList.add('hold'); hold = setTimeout(() => { if (app.dataset.screen === 'home') parents(); }, 1200); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) gear.addEventListener(e, letGo); gear.addEventListener('click', (e) => { if (e.detail === 0) parents(); });
 
   // the book can be turned with a finger, and every piece can be touched
   let turn = null;
-  canvas.addEventListener('pointerdown', (e) => { if (turn || !PW.world.book) return; PW.audio.unlock(); turn = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: false }; });
+  app.addEventListener('pointerdown', (e) => { if (turn || !PW.world.book || !e.target.closest('#world')) return; PW.audio.unlock(); turn = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: false }; });
   addEventListener('pointermove', (e) => { if (!turn || e.pointerId !== turn.id) return; if (!turn.far && Math.hypot(e.clientX - turn.x0, e.clientY - turn.y0) < 9) return; turn.far = true; PW.world.turn((e.clientX - turn.x) / innerWidth, (e.clientY - turn.y) / innerHeight); turn.x = e.clientX; turn.y = e.clientY; });
   addEventListener('pointerup', (e) => { if (!turn || e.pointerId !== turn.id) return; const q = turn; turn = null; if (!q.far) PW.world.act(PW.world.pick(e.clientX, e.clientY)); }); addEventListener('pointercancel', () => { turn = null; });
 

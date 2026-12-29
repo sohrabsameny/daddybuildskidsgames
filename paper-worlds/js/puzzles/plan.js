@@ -293,30 +293,33 @@
     return best && best.plan;
   }
   const FLOWERS = ['tulip', 'sunflower', 'hibiscus', 'cherry-blossom', 'rose'], FRESH = ['wilted-flower', 'rose'];
+  const garden = (L, R) => PW.until(() => {
+    const { w, h } = L, n = w * h; let p;
+    if (L.rows) {
+      // first the plan and the walk, then stones beside it
+      const row = R.pick(L.rows).split(' ').map((q) => ({ n: +q[0], times: +(q[2] || 1) })), cards = row.flatMap((b) => range(b.n, () => R.int(0, 3))), need = cards.length; let first = 0;
+      for (const b of row) { if (b.times > 1 && new Set(cards.slice(first, first + b.n)).size < 2) return null; first += b.n; }
+      const path = [[0, 0]]; first = 0; for (const b of row) { for (let k = 0; k < b.times; k++) for (const d of cards.slice(first, first + b.n)) { const [x, y] = path[path.length - 1]; path.push([x + WALK[d][0], y + WALK[d][1]]); } first += b.n; }
+      const [x0, y0, x1, y1] = [Math.min, Math.max].flatMap((f) => [0, 1].map((k) => f(...path.map((q) => q[k])))); if (x1 - x0 >= w || y1 - y0 >= h || new Set(path.map(String)).size < path.length) return null;
+      const dx = R.int(-x0, w - 1 - x1), dy = R.int(-y0, h - 1 - y1), trail = path.map(([x, y]) => (y + dy) * w + x + dx); p = { w, h, from: trail[0], to: -1, stones: [], drops: [], row, need };
+      p.to = trail.pop(); p.drops = R.sample(trail.slice(2), L.drops); p.stones = R.sample(range(n).filter((i) => i !== p.to && !trail.includes(i)), R.int(...L.stones));
+      // every place is needed, and there are hardly any other plans
+      const plain = shortest(p); if (plain.moves <= need || p.drops.some((d) => shortest({ ...p, drops: p.drops.filter((q) => q !== d) }).moves > plain.moves - 1)) return null;
+      let good = 0; const tries = (l) => { if (good > 1) return; if (l.length < need) { for (const c of [0, 1, 2, 3, null]) tries([...l, c]); return; } if (walk(p, l).ok) good += l.includes(null) ? 9 : 1; }; tries([]); if (good !== 1) return null;
+    } else {
+      const free = R.shuffle(range(n)), stones = R.int(...L.stones), [from, to] = free; p = { w, h, from, to, stones: free.slice(2, 2 + stones), drops: free.slice(2 + stones, 2 + stones + (L.drops || 0)), row: [{ n: L.need + L.spare, times: 1 }], need: L.need };
+      const { moves, ways } = shortest(p); if (moves !== L.need || ways > L.ways) return null;
+      if (L.bend && Math.abs((from % w) - (to % w)) + Math.abs(Math.floor(from / w) - Math.floor(to / w)) > moves - L.bend) return null;
+      if (p.drops.some((d) => shortest({ ...p, drops: p.drops.filter((q) => q !== d) }).moves > moves - 2)) return null;
+    }
+    p.stones.sort((a, b) => a - b); p.water = !p.drops.length && R.chance(0.4); p.flower = p.drops.length ? FRESH[0] : R.pick(FLOWERS); return p;
+  });
   PW.kind({
-    id: 'robot', area: 'plan', from: 5, name: 'Show the robot the way', line: 'robot', test: '', trains: 'planning step by step, finding what went wrong and mending it; the beginning of programming',
+    id: 'robot', area: 'plan', chapter: PW.since(6, 8), from: 5, name: 'Show the robot the way', line: 'robot', test: '', trains: 'planning step by step, finding what went wrong and mending it; the beginning of programming',
     icon: () => [PW.pic('robot', 32, 38, 56), PW.pic('tulip', 76, 34, 34), ...[90, 90, 0].map((t, i) => g(20 + i * 30, 82, 1, 0, PW.rect(-13, -13, 26, 26, 6, 'white', { stroke: 'line', width: 2 }), PW.shape('arrow', 'blue', 0, 0, 19, t, { flat: true })))],
-    make: (level, R) => PW.until(() => {
-      const L = RSTEPS[level], { w, h } = L, n = w * h; let p;
-      if (L.rows) {
-        // first the plan and the walk, then stones beside it
-        const row = R.pick(L.rows).split(' ').map((q) => ({ n: +q[0], times: +(q[2] || 1) })), cards = row.flatMap((b) => range(b.n, () => R.int(0, 3))), need = cards.length; let first = 0;
-        for (const b of row) { if (b.times > 1 && new Set(cards.slice(first, first + b.n)).size < 2) return null; first += b.n; }
-        const path = [[0, 0]]; first = 0; for (const b of row) { for (let k = 0; k < b.times; k++) for (const d of cards.slice(first, first + b.n)) { const [x, y] = path[path.length - 1]; path.push([x + WALK[d][0], y + WALK[d][1]]); } first += b.n; }
-        const [x0, y0, x1, y1] = [Math.min, Math.max].flatMap((f) => [0, 1].map((k) => f(...path.map((q) => q[k])))); if (x1 - x0 >= w || y1 - y0 >= h || new Set(path.map(String)).size < path.length) return null;
-        const dx = R.int(-x0, w - 1 - x1), dy = R.int(-y0, h - 1 - y1), trail = path.map(([x, y]) => (y + dy) * w + x + dx); p = { w, h, from: trail[0], to: -1, stones: [], drops: [], row, need };
-        p.to = trail.pop(); p.drops = R.sample(trail.slice(2), L.drops); p.stones = R.sample(range(n).filter((i) => i !== p.to && !trail.includes(i)), R.int(...L.stones));
-        // every place is needed, and there are hardly any other plans
-        const plain = shortest(p); if (plain.moves <= need || p.drops.some((d) => shortest({ ...p, drops: p.drops.filter((q) => q !== d) }).moves > plain.moves - 1)) return null;
-        let good = 0; const tries = (l) => { if (good > 1) return; if (l.length < need) { for (const c of [0, 1, 2, 3, null]) tries([...l, c]); return; } if (walk(p, l).ok) good += l.includes(null) ? 9 : 1; }; tries([]); if (good !== 1) return null;
-      } else {
-        const free = R.shuffle(range(n)), stones = R.int(...L.stones), [from, to] = free; p = { w, h, from, to, stones: free.slice(2, 2 + stones), drops: free.slice(2 + stones, 2 + stones + (L.drops || 0)), row: [{ n: L.need + L.spare, times: 1 }], need: L.need };
-        const { moves, ways } = shortest(p); if (moves !== L.need || ways > L.ways) return null;
-        if (L.bend && Math.abs((from % w) - (to % w)) + Math.abs(Math.floor(from / w) - Math.floor(to / w)) > moves - L.bend) return null;
-        if (p.drops.some((d) => shortest({ ...p, drops: p.drops.filter((q) => q !== d) }).moves > moves - 2)) return null;
-      }
-      p.stones.sort((a, b) => a - b); p.water = !p.drops.length && R.chance(0.4); p.flower = p.drops.length ? FRESH[0] : R.pick(FLOWERS); return p;
-    }),
+    make: (level, R) => garden(RSTEPS[level], R),
+    // small gardens for the hand: 6 = first fetch the water, 8 = two cards in a frame that is walked twice
+    demo: (R, chapter) => garden({ 6: { w: 3, h: 3, need: 4, stones: [1, 2], drops: 1, spare: 1, ways: 1 }, 8: { w: 3, h: 3, rows: ['2x2'], stones: [2, 3], drops: 0 } }[chapter] || RSTEPS[1], R),
     /** looks for the plan with the fewest cards in another way (place by place) and walks it */
     check(p) {
       const places = p.row.reduce((a, b) => a + b.n, 0), all = [p.from, p.to, ...p.stones, ...p.drops]; if (new Set(all).size < all.length || all.some((i) => i < 0 || i >= p.w * p.h)) return 'two things on one field';

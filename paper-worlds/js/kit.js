@@ -9,6 +9,14 @@
   /* ------------------------------------------- the list of puzzle kinds, filled by js/puzzles/*.js */
   PW.kinds = {};
   PW.kind = (k) => { PW.kinds[k.id] = k; };
+  /**
+   * The chapters of a kind: on some levels a new rule begins (now backwards; now the boxes count too). The paper hand shows every
+   * chapter once before the child meets it. chapter(level) gives the level where the rules of this level begin.
+   */
+  PW.since = (...levels) => (level) => Math.max(1, ...levels.filter((l) => l <= level));
+  PW.chapter = (kind, level) => (kind.chapter ? kind.chapter(level) : 1);
+  /** the example for a level: a small puzzle with its rules, either made for that (demo) or the first one of the chapter */
+  PW.example = (kind, level, R) => { const c = PW.chapter(kind, level), p = kind.demo ? kind.demo(R, c) : kind.make(c, R); p.level = c; return p; };
   /** every line that can be spoken: id -> text; the puzzle files add theirs, the recordings are in js/voice.js */
   PW.LINES = {};
   PW.lines = (more) => Object.assign(PW.LINES, more);
@@ -142,11 +150,11 @@
       if (Number.isInteger(d.pages) && d.pages >= 0) s.pages = d.pages;
       if (d.kinds && typeof d.kinds === 'object') for (const id in PW.kinds) {
         const k = d.kinds[id];
-        if (k && typeof k === 'object') s.kinds[id] = { at: PW.clamp(+k.at || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), last: Math.max(0, +k.last || 0) };
+        if (k && typeof k === 'object') s.kinds[id] = { at: PW.clamp(+k.at || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), last: Math.max(0, +k.last || 0), seen: k.seen | 0 };
       }
-      const page = (p) => p && typeof p === 'object' && typeof p.world === 'string' && Array.isArray(p.got) ? { world: p.world, book: Math.max(0, p.book | 0), got: p.got.slice(0, 10).map((g) => (g ? 1 : 0)), plan: Array.isArray(p.plan) ? p.plan.filter((x) => typeof x === 'string') : [], art: PW.goodArt(p.art), pic: typeof p.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.pic) && p.pic.length < 60000 ? p.pic : null } : null;
+      const page = (p) => p && typeof p === 'object' && (PW.worldOrder || [p.world]).includes(p.world) && Array.isArray(p.got) ? { world: p.world, book: Math.max(0, p.book | 0), got: p.got.slice(0, 10).map((g) => (g ? 1 : 0)), plan: Array.isArray(p.plan) ? p.plan.filter((x) => typeof x === 'string') : [], art: PW.goodArt(p.art), pic: typeof p.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.pic) && p.pic.length < 60000 ? p.pic : null } : null;
       s.page = page(d.page);
-      if (Array.isArray(d.shelf)) s.shelf = d.shelf.map(page).filter(Boolean).slice(-40);
+      if (Array.isArray(d.shelf)) s.shelf = d.shelf.map(page).filter(Boolean).slice(-400);
     }
     PW.save = s;
     return s;

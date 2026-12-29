@@ -161,9 +161,9 @@
       },
       /** the puzzle is solved: everything rests for a moment, then the gift comes. art: what the child has drawn */
       done(ms = 900, art) {
-        if (v.over) return; v.over = true; v.art = art; PW.audio.play('right');
+        if (v.over) return; v.over = true; v.art = art; PW.audio.play('right'); v.solved?.(result(v));
         field.classList.add('solved');
-        setTimeout(() => { if (v.alive) finish(v); }, ms / PW.speed);
+        setTimeout(() => { if (v.alive) finish(v); }, (v.demo ? ms + 700 : ms) / PW.speed);
       },
       /** a quiet ring around one or more elements of the stage, for clues */
       ring(els, o = {}) {
@@ -385,7 +385,7 @@
 
   /** the hand solves a small example, so nobody has to understand the words */
   async function show(v) {
-    await wait(v, 700);
+    await wait(v, 1400);                                // first there is time to look
     for (let i = 0; i < 60 && !v.over; i++) {
       const a = v.face.next?.(); if (!a) { await wait(v, 120); if (v.over) break; continue; }
       if (a.wait) { await wait(v, 120); i -= 0.8; continue; }
@@ -397,26 +397,27 @@
   }
 
   /* ------------------------------------------- opening, hints, closing */
-  function finish(v) { const f = v.resolve; v.resolve = null; f?.({ mistakes: v.mistakes, hints: v.hints, helped: v.helped || 0, art: v.art, made: !!v.art, seconds: (performance.now() - v.t0) / 1000 }); }
+  const result = (v) => ({ mistakes: v.mistakes, hints: v.hints, helped: v.helped || 0, art: v.art, made: !!v.art, seconds: (performance.now() - v.t0) / 1000 });
+  function finish(v) { const f = v.resolve; v.resolve = null; f?.(result(v)); }
   function shut() { if (V) { V.alive = false; V = null; active = null; rest(); field?.classList.remove('locked', 'solved'); PW.audio.hush(); } }
   PW.sheet = {
     init() {
       sheet = $('#sheet'); field = $('#field'); hand = $('#hand');
       field.addEventListener('pointerdown', (e) => down(e));
       addEventListener('pointermove', (e) => move(e)); addEventListener('pointerup', (e) => up(e)); addEventListener('pointercancel', (e) => up(e, true));
-      addEventListener('blur', letGo);
+      addEventListener('blur', () => { if (active && !active.byHand) letGo(); });                    // the paper hand holds on when the window loses the focus
       addEventListener('keydown', key);
       // presses that come from a screen reader or a switch: a click without a finger
       field.addEventListener('click', (e) => { if (e.detail === 0 && open()) { const f = find(V, e.target); if (f && f[1].tap) tap(f[0], f[1]); } });
       if (typeof ResizeObserver === 'function') new ResizeObserver(() => V?.fit?.()).observe(field); else addEventListener('resize', () => V?.fit?.());
     },
     get current() { return V; },
-    /** opens a puzzle; the promise is kept when it is solved (or, for an example, when the hand is ready) */
+    /** opens a puzzle; the promise is kept when it is solved (or, for an example, when the hand is ready). o.solved(result) is called at once, before the little rest at the end */
     open(kind, puzzle, o = {}) {
       shut();
       field.className = `k-${kind.id}`; field.replaceChildren();
       return new Promise((resolve) => {
-        const v = V = { kind, puzzle, resolve, alive: true, over: false, locked: 0, demo: !!o.demo, voiced: o.voiced !== false, max: o.max, mistakes: 0, hints: 0, targets: new Map(), t0: performance.now() };
+        const v = V = { kind, puzzle, resolve, alive: true, over: false, locked: 0, demo: !!o.demo, voiced: o.voiced !== false, max: o.max, solved: o.solved, mistakes: 0, hints: 0, targets: new Map(), t0: performance.now() };
         v.ui = helpers(v); v.face = kind.view(puzzle, v.ui) || {};
         if (v.demo) show(v);
       });
