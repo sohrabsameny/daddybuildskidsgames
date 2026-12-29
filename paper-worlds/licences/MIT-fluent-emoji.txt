@@ -1,5 +1,6 @@
-The pictures in img/ are Fluent Emoji by Microsoft (https://github.com/microsoft/fluentui-emoji),
-made smaller and saved as WebP. They are under this licence:
+The small pictures in js/pictures.js are Fluent Emoji (flat) by Microsoft
+(https://github.com/microsoft/fluentui-emoji), with shorter numbers and some of them put
+together from parts. They are under this licence:
 
 MIT License
 
