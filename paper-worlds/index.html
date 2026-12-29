@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" translate="no">
+<head>
+<meta charset="utf-8">
+<title>Paper worlds</title>
+<meta name="claude:search" content="Paper worlds is a quiet thinking game for children from 4 to 10. Every puzzle trains one skill: patterns, block building, scales, memory, mazes, planning, attention. Each solved puzzle folds a new piece out of a three-dimensional paper pop-up book; ten puzzles make one world, and in the evening its lamps light up. It works without reading, without a timer and without points.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="theme-color" content="#14525e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c4472f' d='M2 23l14 5 14-5v3l-14 5-14-5z'/%3E%3Cpath fill='%23f4f6f2' d='M2 21l14 5 14-5-3-8-11 4L5 13z'/%3E%3Cpath fill='%2346b29d' d='M8 17l4-9 4 10z'/%3E%3Cpath fill='%23f8c545' d='M15 18l5-15 5 13z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<!--
+  Children who play this may not be able to read, and may not know English. So there are no words on
+  the screen: a paper hand shows how every puzzle works, and a voice says it. The labels are for screen readers.
+-->
+<div id="app" data-screen="empty">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <nav id="bar">
+    <button id="b-home" data-icon="home" type="button" aria-label="Back to the book"></button>
+    <div id="row" aria-hidden="true"></div>
+    <button id="b-show" data-icon="hand" type="button" aria-label="Show me how it works"></button>
+    <button id="b-lamp" data-icon="lamp" type="button" aria-label="Help me"></button>
+  </nav>
+
+  <main id="sheet"><div id="field"></div></main>
+  <div id="hand" aria-hidden="true"></div>
+
+  <section id="age" aria-label="How old are you?"></section>
+  <section id="shelf" aria-label="Finished books"></section>
+  <section id="cards" aria-label="All puzzles"></section>
+  <section id="parents" aria-label="For parents" tabindex="-1"></section>
+
+  <nav id="tools">
+    <button id="b-back" data-icon="home" type="button" aria-label="Back to the book"></button>
+    <button id="b-shelf" data-icon="shelf" type="button" aria-label="Finished books"></button>
+    <button id="b-cards" data-icon="cards" type="button" aria-label="Choose a puzzle"></button>
+    <button id="b-night" data-icon="moon" type="button" aria-label="Day or evening"></button>
+    <button id="b-tune" data-icon="note" type="button" aria-label="Play the melody"></button>
+    <button id="b-full" data-icon="full" type="button" aria-label="Full screen"></button>
+    <button id="b-gear" data-icon="gear" type="button" aria-label="For parents: press and hold"></button>
+  </nav>
+  <button id="go" data-icon="go" type="button" aria-label="Go on"></button>
+</div>
+
+<!-- drawing in three dimensions (three.js, see licences/) -->
+<script src="vendor/three.min.js"></script>
+<!-- the tools: numbers and drawing, pictures, sound, the puzzle sheet -->
+<script src="js/kit.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/music.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sheet.js"></script>
+<!-- the puzzles -->
+<script src="js/puzzles/think.js"></script>
+<script src="js/puzzles/see.js"></script>
+<script src="js/puzzles/words.js"></script>
+<script src="js/puzzles/remember.js"></script>
+<script src="js/puzzles/look.js"></script>
+<script src="js/puzzles/build.js"></script>
+<script src="js/puzzles/plan.js"></script>
+<script src="js/puzzles/make.js"></script>
+<!-- the paper worlds -->
+<script src="js/worlds/paper3d.js"></script>
+<script src="js/worlds/meadow.js"></script>
+<script src="js/worlds/sea.js"></script>
+<script src="js/worlds/forest.js"></script>
+<script src="js/worlds/snow.js"></script>
+<script src="js/worlds/town.js"></script>
+<script src="js/worlds/space.js"></script>
+<script src="js/worlds/savanna.js"></script>
+<script src="js/worlds/castle.js"></script>
+<script src="js/worlds/flat.js"></script>
+<!-- the voice, the page for parents, and the game itself -->
+<script src="js/voice.js"></script>
+<script src="js/parents.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+/*
+ * The look of the game: a desk, a sheet of paper on it, and a few quiet buttons.
+ * #app[data-screen] says what is shown: age, home, puzzle, gift, look, shelf, cards, parents.
+ * While a puzzle is open nothing moves and nothing glows; that is on purpose.
+ */
+html,body{height:100%;margin:0;overflow:hidden;background:#14525e}
+#app,#app *,#app *::before,#app *::after{box-sizing:border-box}
+#app{
+  --desk:#14525e;--paper:#f4f6f2;--ink:#233a44;--sun:#f8c545;
+  --u:clamp(3.2px,1vmin,9px);                         /* a small step: 1% of the shorter side */
+  --b:clamp(46px,calc(9.4*var(--u)),76px);            /* size of a button */
+  --m:max(calc(1.5*var(--u)),8px);
+  --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--d:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);
+  position:fixed;inset:0;overflow:hidden;background:var(--desk);color:var(--ink);
+  font-family:'Andika',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+button:focus{outline:none}
+#app :focus-visible{outline:4px solid #7fb4ff;outline-offset:3px}
+#field :focus-visible{outline-color:#2f63b0}
+#field :focus:not(:focus-visible){outline:none}
+svg{display:block;overflow:visible}
+[hidden]{display:none!important}
+.type{font-family:'Andika',system-ui,sans-serif}
+
+/* ------------------------------------------------------------------ the paper world behind everything */
+#world{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;touch-action:none}
+#app[data-screen=home] #world,#app[data-screen=gift] #world,#app[data-screen=look] #world{opacity:1}
+#app[data-screen=puzzle] #world,#app[data-screen=cards] #world,#app[data-screen=parents] #world,#app[data-screen=age] #world,#app[data-screen=shelf] #world{visibility:hidden;transition:none}
+
+/* ------------------------------------------------------------------ the buttons on the desk */
+#bar button,#tools button{width:var(--b);height:var(--b);border-radius:30%;color:#eaf3f0;background:rgba(255,255,255,.13);display:grid;place-items:center;flex:none;transition:background .2s,transform .12s}
+#bar button svg,#tools button svg{width:58%;height:58%;pointer-events:none}
+#bar button:active,#tools button:active{transform:scale(.93)}
+@media (hover:hover){#bar button:hover,#tools button:hover{background:rgba(255,255,255,.22)}}
+#bar{position:absolute;z-index:3;left:calc(var(--m) + var(--l));right:calc(var(--m) + var(--r));top:calc(var(--m) + var(--t));height:var(--b);display:none;align-items:center;gap:var(--m)}
+#app[data-screen=puzzle] #bar{display:flex}
+#row{flex:1;display:flex;justify-content:center;gap:clamp(3px,.8vw,9px);min-width:0}
+#row i{width:clamp(11px,calc(2.5*var(--u)),20px);aspect-ratio:1;border-radius:22%;background:rgba(255,255,255,.17);flex:0 1 auto}
+#row i.got{background:#f4f6f2;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+#row i.gold{background:#ffd45e;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+#row i.now{background:none;box-shadow:inset 0 0 0 2.5px #f4f6f2}
+/* the lamp becomes warm when it could be useful; it never blinks */
+#b-lamp{transition:background .8s,color .8s}
+#app.offer #b-lamp{background:var(--sun);color:#5a3f00}
+#app.example #b-lamp,#app.example #b-show{visibility:hidden}
+
+#tools{position:absolute;inset:calc(var(--m) + var(--t)) calc(var(--m) + var(--r)) auto calc(var(--m) + var(--l));z-index:3;display:flex;gap:var(--m);pointer-events:none}
+#tools button{display:none;pointer-events:auto}
+#app[data-screen=home] :is(#b-shelf,#b-cards,#b-full,#b-gear),#app[data-screen=gift] #b-back,#app[data-screen=look] :is(#b-back,#b-night,#b-tune),#app[data-screen=shelf] #b-back,#app[data-screen=cards] #b-back,#app[data-screen=parents] #b-back{display:grid}
+#app.empty-shelf #b-shelf{display:none!important}
+#b-full{margin-left:auto}
+#b-gear{opacity:.6;position:relative;overflow:hidden}
+#b-gear::after{content:'';position:absolute;left:0;bottom:0;height:100%;width:0;background:rgba(255,255,255,.35)}
+#b-gear.hold::after{width:100%;transition:width 1.2s linear}
+
+/* the one big button: go on */
+#go{position:absolute;z-index:4;width:calc(1.65*var(--b));height:calc(1.65*var(--b));border-radius:50%;background:var(--sun);color:#4a3500;display:none;place-items:center;
+  right:calc(3.2*var(--m) + var(--r));bottom:calc(3*var(--m) + var(--d));box-shadow:0 4px 0 #c08f17,0 12px 26px rgba(0,0,0,.28);transition:opacity .5s,transform .12s;opacity:0;pointer-events:none}
+#go svg{width:56%;height:56%;pointer-events:none}
+#go.on{opacity:1;pointer-events:auto}
+#go.on svg{animation:breathe 3.6s ease-in-out 4s infinite}
+@keyframes breathe{0%,60%,to{transform:none}30%{transform:translateX(9%) scale(1.06)}}
+#go:active{transform:translateY(3px)}
+#app:is([data-screen=home],[data-screen=gift]) #go,#app.example #go{display:grid}
+#app[data-screen=home] #go{width:calc(1.8*var(--b));height:calc(1.8*var(--b))}
+#app.example #go{width:var(--b);height:var(--b);right:calc(var(--m) + var(--r));bottom:auto;top:calc(var(--m) + var(--t));background:rgba(255,255,255,.2);color:#eaf3f0;box-shadow:none}
+@media (max-aspect-ratio:1/1){#app[data-screen=gift] #go{right:auto;left:calc(50% - .82*var(--b));bottom:calc(9*var(--u) + var(--d))}#app[data-screen=home] #go{right:auto;left:calc(50% - .9*var(--b));bottom:calc(9*var(--u) + var(--d))}}
+
+/* ------------------------------------------------------------------ the sheet */
+#sheet{position:absolute;z-index:2;left:calc(var(--m) + var(--l));right:calc(var(--m) + var(--r));top:calc(var(--b) + 2*var(--m) + var(--t));bottom:calc(var(--m) + var(--d) + 3px);
+  background:var(--paper);border-radius:14px;box-shadow:0 1px 0 #fff inset,0 3px 0 #cfd8d5,0 14px 34px rgba(4,26,32,.34);visibility:hidden}
+#app[data-screen=puzzle] #sheet{visibility:visible}
+#field{position:absolute;inset:clamp(8px,calc(2.6*var(--u)),26px)}
+#app.example #sheet{background:#dcebee}
+#sheet.in{animation:sheet-in .5s cubic-bezier(.2,.75,.3,1)}
+#sheet.out{animation:sheet-out .55s cubic-bezier(.5,.1,.7,.6) forwards}
+@keyframes sheet-in{from{transform:translateY(calc(100% + 60px))}}
+@keyframes sheet-out{40%{transform:scale(.94)}to{transform:scale(.1,.06) translateY(120%);opacity:0}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){
+  #bar{flex-direction:column;right:auto;bottom:calc(var(--m) + var(--d));height:auto;width:var(--b)}
+  #row{flex-direction:column;align-items:center;gap:3px;flex:1;min-height:0}
+  #row i{width:auto;height:clamp(6px,1.9vh,11px);flex:0 1 auto}
+  #sheet{left:calc(var(--b) + 2*var(--m) + var(--l));top:calc(var(--m) + var(--t))}
+  #app.example #go{left:calc(var(--m) + var(--l));right:auto;top:auto;bottom:calc(var(--m) + var(--d))}
+}
+
+/* ------------------------------------------------------------------ on the sheet */
+.stage,.ask{position:absolute;inset:0;width:100%;height:100%}
+.ask{inset:auto}
+.press{cursor:pointer}
+svg .press.down{opacity:.72}
+.locked .press{cursor:default}
+.pic{pointer-events:none}
+.card{position:absolute;display:block;background:#fff;border-radius:13px;box-shadow:0 0 0 1px rgba(35,58,68,.07),0 3px 0 #ccd7d6,0 7px 16px rgba(23,50,60,.13);transition:opacity .35s,background .35s,box-shadow .35s}
+.card svg{width:100%;height:100%;pointer-events:none}
+.card.down{box-shadow:0 0 0 1px rgba(35,58,68,.07),0 1px 0 #ccd7d6,0 3px 8px rgba(23,50,60,.13);translate:0 2px}
+.card.no{opacity:.3;cursor:default;rotate:-4deg}
+.card.rest{opacity:.22}
+.card.fly{background:transparent;box-shadow:none;z-index:2;pointer-events:none}
+.yes{animation:yes .5s ease-out}
+.oops{animation:oops .5s ease-in-out}
+@keyframes yes{40%{translate:0 -5px}}
+@keyframes oops{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
+.ring{fill:none;stroke:#f0a51e;stroke-width:5}
+.lay{fill:#fff;stroke:#ccd7d6;stroke-width:2}
+.piece{cursor:grab}
+.piece.fixed{cursor:default}
+.piece.away{visibility:hidden}
+.picked>*:first-child{filter:drop-shadow(0 0 0 #f0a51e) drop-shadow(0 0 5px #f0a51e)}
+.dim{opacity:.28;transition:opacity .3s}
+.chosen>circle:first-child{stroke:#233a44;stroke-width:4.5}
+.soft{transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){#go.on svg{animation:none}#sheet.in,#sheet.out,.yes,.oops{animation-duration:.01s}}
+
+#hand{position:absolute;left:0;top:0;z-index:6;width:calc(13*var(--u));height:calc(13*var(--u));margin:calc(-1.2*var(--u)) 0 0 calc(-5.2*var(--u));pointer-events:none;opacity:0;transition:opacity .3s}
+#hand.on{opacity:1}
+#hand svg{width:100%;height:100%;filter:drop-shadow(0 4px 3px rgba(10,40,48,.3));transform-origin:40% 10%;transition:transform .14s}
+#hand.press svg{transform:scale(.86)}
+
+/* ------------------------------------------------------------------ how old are you: birthday cakes */
+#age,#shelf,#cards,#parents{position:absolute;inset:0;z-index:2;display:none;padding:calc(var(--m) + var(--t)) calc(var(--m) + var(--r)) calc(var(--m) + var(--d)) calc(var(--m) + var(--l))}
+#app[data-screen=age] #age,#app[data-screen=shelf] #shelf,#app[data-screen=cards] #cards{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:calc(2.4*var(--u))}
+#age button{width:min(22vw,26vh,210px);aspect-ratio:1/1.12;background:var(--paper);border-radius:14px;box-shadow:0 3px 0 #cfd8d5,0 12px 24px rgba(4,26,32,.28)}
+#age button:active{translate:0 2px}
+#age svg{width:100%;height:100%;pointer-events:none}
+@media (max-aspect-ratio:1/1){#age button{width:min(28vw,20vh)}}
+
+/* ------------------------------------------------------------------ the shelf and the box with all puzzles */
+#app[data-screen=shelf] #shelf,#app[data-screen=cards] #cards{top:calc(var(--b) + var(--m) + var(--t));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:flex-start;justify-content:center;-webkit-overflow-scrolling:touch}
+#shelf button{width:clamp(150px,36vmin,320px);aspect-ratio:3/2;border-radius:10px;background:#e8eeeb;overflow:hidden;box-shadow:0 0 0 5px #f4f6f2,0 5px 0 5px #c4472f,0 14px 24px rgba(4,26,32,.34);margin:8px;touch-action:pan-y}
+#shelf button>*{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#cards button{width:clamp(74px,calc(16*var(--u)),132px);aspect-ratio:1;border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #cfd8d5,0 8px 16px rgba(4,26,32,.24);touch-action:pan-y}
+#cards button svg{width:100%;height:100%;pointer-events:none}
+#cards button:active,#shelf button:active{translate:0 2px}
+#cards .area{flex-basis:100%;height:0}
+
+/* ------------------------------------------------------------------ for parents */
+#app[data-screen=parents] #parents{display:block;top:calc(var(--b) + 2*var(--m) + var(--t));left:max(calc(var(--m) + var(--l)),calc(50% - 460px));right:max(calc(var(--m) + var(--r)),calc(50% - 460px));bottom:calc(var(--m) + var(--d));padding:clamp(16px,3vw,38px);
+  background:var(--paper);border-radius:14px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:17px;line-height:1.55;-webkit-user-select:text;user-select:text}
+#parents :is(h1,h2){font-size:26px;line-height:1.25;margin:0 0 10px;text-wrap:balance}
+#parents h2{font-size:20px;margin:30px 0 8px}
+#parents p{margin:0 0 12px;max-width:66ch}
+#parents a{color:#2f63b0}
+#parents .set{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+#parents .set button{padding:10px 16px;border-radius:10px;background:#dfe7e6;font-weight:700;touch-action:manipulation}
+#parents .set button[aria-pressed=true]{background:#2f63b0;color:#fff}
+#parents table{border-collapse:collapse;width:100%}
+#parents td{padding:7px 10px 7px 0;border-top:1px solid #d5dedd;vertical-align:middle}
+#parents h3{font-size:18px;margin:24px 0 2px}
+#parents h3+p{margin-bottom:4px;color:#5a7078}
+#parents ul{margin:0;padding-left:20px;max-width:66ch}
+#parents li{margin:0 0 7px}
+#parents .set button.sure{background:#c4472f;color:#fff}
+#parents tr.later{opacity:.62}
+#parents td.num{width:1%;white-space:nowrap;text-align:right;padding-right:0}
+#parents .level{display:inline-flex;align-items:center;gap:8px}
+#parents .level .n{display:none}
+#parents .level button{width:38px;height:38px;border-radius:9px;background:#dfe7e6;font-weight:700;font-size:20px;touch-action:manipulation}
+#parents td:first-child{width:52px}
+#parents td svg{width:44px;height:44px}
+#parents td small{display:block;color:#5a7078}
+#parents .bar{display:inline-grid;grid-template-columns:repeat(10,8px);gap:2px;vertical-align:middle}
+#parents .bar i{height:12px;border-radius:2px;background:#d5dedd}
+#parents .bar i.on{background:#46b29d}
+@media (max-width:640px){#parents{font-size:16px}#parents td.what{display:none}}
+
+@media (max-width:560px){#parents .bar{display:none}#parents .level .n{display:inline-block;min-width:1.3em;text-align:center}#parents td.num small{font-size:12px}}
+.flatworld{box-sizing:border-box;padding:calc(var(--b) + 1.6*var(--m) + var(--t)) 0 calc(2*var(--m) + var(--d))}
