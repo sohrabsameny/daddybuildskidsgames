@@ -209,8 +209,9 @@
     make: (level, R) => PW.until(() => {
       const L = FSTEPS[level];
       if (L.cut) {
-        const shape = R.pick(L.kinds.includes('turned') ? UPSIDE : HALVES), rest = R.shuffle(HALVES.filter((q) => q !== shape && !(shape === 'circle' && q === 'hexagon') && !(shape === 'hexagon' && q === 'circle')));
-        const cards = R.shuffle([['full', shape], ...L.kinds.map((k) => (k === 'other' ? ['full', rest.pop()] : [k, shape]))]); return { mode: 'cut', shape, side: R.pick([1, -1]), cards, answer: cards.findIndex((c) => c[0] === 'full' && c[1] === shape) };
+        const shape = R.pick(HALVES), rest = R.shuffle(HALVES.filter((q) => q !== shape && !(shape === 'circle' && q === 'hexagon') && !(shape === 'hexagon' && q === 'circle')));
+        // a circle upside down is the same circle: then another shape takes that card
+        const cards = R.shuffle([['full', shape], ...L.kinds.map((k) => (k === 'other' || (k === 'turned' && !UPSIDE.includes(shape)) ? ['full', rest.pop()] : [k, shape]))]); return { mode: 'cut', shape, side: R.pick([1, -1]), cards, answer: cards.findIndex((c) => c[0] === 'full' && c[1] === shape) };
       }
       const folds = [[R.pick(LINES.filter(([l, c]) => (L.straight ? (l === 'x' || l === 'y') && c === 0.5 : c === (l === 'd' ? 0 : l === 'e' ? 1 : 0.5)))), R.pick([1, -1])]];
       while (folds.length < L.folds) { const now = states(folds).pop(), l = LINES.filter((q) => (!L.straight || q[0] === 'x' || q[0] === 'y') && now.every((a) => now.some((b) => eq(back(a, q), b))) && now.some((a) => where(a, q) > 1e-6)); if (!l.length) return null; folds.push([R.pick(l), R.pick([1, -1])]); }

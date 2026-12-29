@@ -40,15 +40,59 @@ minute later the game is at
 
 ## The puzzles
 
-@@TABLE@@
+<!-- the table is made from the puzzles themselves -->
+| Puzzle | From age | What it trains | Kind of test task |
+|---|---|---|---|
+| **Think** | | | |
+| Which piece is missing? | 4 | finding rules, thinking in two directions at once | Matrix Reasoning |
+| What comes next? | 4 | seeing what repeats, thinking ahead | – |
+| Make the seesaw level | 4 | comparing amounts, drawing conclusions; the beginning of algebra | Figure Weights |
+| How many are there now? | 4 | counting on, adding and taking away in the head, holding a number in mind | Arithmetic |
+| Each one only once | 5 | thinking step by step, looking in several directions | – |
+| **See and build** | | | |
+| Which one is the same, only turned? | 4 | turning things in the head (useful for mathematics, building and maps) | – |
+| How many cubes? | 5 | imagining what cannot be seen, counting in groups | – |
+| How does it look when it is open? | 5 | thinking in steps, imagining a movement | – |
+| Which pieces make the whole? | 5 | taking shapes apart and putting them together in the head | Visual Puzzles |
+| Finish the other half | 5 | exact looking, order in space, symmetry | – |
+| Build the same picture | 4 | taking a picture apart and building it again, seeing shapes and directions | Block Design |
+| Put the picture together | 4 | seeing how parts make a whole, turning things in the mind | Object Assembly |
+| **Look carefully** | | | |
+| Find the right sign | 5 | looking things up quickly and carefully | Coding |
+| Find the same bug | 5 | comparing carefully | Bug Search, Symbol Search |
+| Find them all | 4 | searching and staying with it | Cancellation |
+| **Remember** | | | |
+| Remember the numbers | 5 | keeping things in mind and putting them in order | Digit Span |
+| What was on the tray? | 4 | looking closely and keeping pictures in mind | Picture Memory |
+| Where does each animal live? | 4 | remembering places | Zoo Locations |
+| Follow the frog | 4 | remembering a way | Spatial Span (Corsi) |
+| **Plan ahead** | | | |
+| Make it look like the picture | 5 | thinking some steps ahead, doing things in the right order | Tower of London |
+| Help the red car out | 5 | planning ahead, thinking backwards from the goal | – |
+| Show the robot the way | 5 | planning step by step, finding what went wrong and mending it; the beginning of programming | – |
+| Find the way | 4 | looking ahead, trying another way, guiding the finger carefully | Mazes |
+| **Words and ideas** | | | |
+| Listen and find the picture | 4 | listening, English words, and what they look like in writing | Receptive Vocabulary |
+| What goes with it? | 4 | knowing how things belong together, comparing relations | Information, Comprehension |
+| Which one belongs to them? | 4 | finding what different things have in common | Similarities |
+| Find what belongs together | 5 | finding the idea that connects different things | Picture Concepts |
+| What happens first? | 4 | understanding cause and effect, putting things in order | Picture Arrangement |
+| What is missing? | 4 | looking closely, knowing how things are made | Picture Completion |
+| **Invent something** | | | |
+| Finish the drawing | 4 | having ideas, seeing one thing in another | – |
+| Make a pattern | 4 | inventing, feeling for order and symmetry | – |
+| Build something from shapes | 4 | inventing, planning a picture, turning shapes | – |
 
 The last column names the task in a Wechsler test (WPPSI or WISC, some in older
 editions) that works in the same way; *Tower of London* and *Corsi* are other classic
-tests. Every kind has ten levels, and the computer invents every puzzle anew, so they do
-not run out. Before a puzzle is shown the computer solves it, so there is always an
-answer. Where one has to be picked, only one is right; where a way has to be found,
-every way that reaches the goal counts. In the three kinds of *making* nothing is
-right or wrong, and the picture of the child stands in the paper world afterwards.
+tests.
+
+Every kind has ten levels. The computer invents the puzzles, hundreds of different ones
+on almost every level; only the picture stories come back after a while. Before a puzzle
+is shown the computer solves it, so there is always an answer. Where one has to be
+picked, only one is right; where a way has to be found, every way that reaches the goal
+counts. In the three kinds of *making* nothing is right or wrong, and the picture of the
+child stands in the paper world afterwards.
 
 The game follows the child. Clean answers make a kind harder, many mistakes make it
 easier, so that most puzzles go well and some need real thinking.
