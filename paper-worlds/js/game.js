@@ -37,9 +37,13 @@
 
   /* ------------------------------------------- the page: which puzzles, which level */
   const kinds = (area) => Object.values(PW.kinds).filter((k) => k.area === area && k.from <= PW.save.age && (PW.save.voice || !k.ears));
+  const first = (k) => 1 + PW.save.age - k.from;
+  /** how a child stands in one kind. A new kind begins where the age says, a little higher or lower if the other kinds went so */
   function record(id) {
-    const all = PW.save.kinds, k = PW.kinds[id];
-    return all[id] || (all[id] = { level: PW.clamp(1 + PW.save.age - k.from, 1, 8), best: 0, n: 0, run: 0, last: 0, clean: 0 });
+    const all = PW.save.kinds; if (all[id]) return all[id];
+    const known = Object.keys(all).filter((i) => all[i].n > 1 && PW.kinds[i] && PW.kinds[i].area !== 'make').map((i) => all[i].at - first(PW.kinds[i]));
+    const more = known.length > 2 ? PW.clamp((known.reduce((a, b) => a + b, 0) / known.length) * 0.8, -3, 4) : 0;
+    return { at: PW.clamp(first(PW.kinds[id]) + more, 1, 8), best: 0, n: 0, last: 0 };
   }
   /** ten puzzles from different areas; what was played longest ago comes first */
   function plan() {
@@ -56,19 +60,20 @@
     const S = PW.save; let p = S.page;
     if (p && p.got.length >= PAGE) { S.shelf.push(p); S.pages++; p = null; }
     if (!p || !PW.worlds[p.world]) { p = { world: PW.worldOrder[S.pages % PW.worldOrder.length], book: Math.floor(S.pages / PW.worldOrder.length), got: [], plan: [], art: null }; }
-    if (p.plan.length !== PAGE || p.plan.some((id) => !PW.kinds[id])) p.plan = plan();
+    if (p.plan.length !== PAGE || p.plan.some((id) => !PW.kinds[id] || (PW.kinds[id].ears && !PW.save.voice))) p.plan = plan();
     S.page = p; PW.keep(); return p;
   }
-  /** the level follows the child, so that about five of six puzzles go well */
+  /**
+   * The level follows the child. "at" is a number between 1 and 10; at this level about five of six puzzles
+   * should go well. It rises a little when a puzzle went better than expected, and falls when it went worse.
+   * Tells whether this was the hardest one so far.
+   */
   function learn(id, level, r) {
-    const k = record(id); k.n++; k.last = 1 + Math.max(0, ...Object.values(PW.save.kinds).map((x) => x.last));
-    const clean = !r.mistakes && !r.hints, first = level > k.best;
-    if (r.helped) { k.run = 0; k.level = Math.max(1, Math.min(k.level, level) - 1); }
-    else if (clean) { k.clean++; if (level >= k.level && ++k.run >= (k.n < 4 ? 1 : 2)) { k.run = 0; k.level = Math.min(10, level + 1); } }
-    else if (r.mistakes >= 3) { k.run = 0; k.level = Math.max(1, Math.min(k.level, level) - 1); }
-    else k.run = 0;
-    if (!r.helped) k.best = Math.max(k.best, level);
-    return first && !r.helped && k.n > 1;
+    const k = PW.save.kinds[id] = record(id), slips = r.mistakes / (PW.kinds[id].long ? 2 : 1) + r.hints, more = level > k.best;
+    const score = r.helped ? 0 : slips < 0.6 ? 1 : slips < 1.6 ? 0.65 : slips < 2.6 ? 0.3 : 0, hoped = 1 / (1 + Math.exp((level - k.at - 1) * 1.1));
+    k.n++; k.last = 1 + Math.max(0, ...Object.values(PW.save.kinds).map((x) => x.last));
+    k.at = PW.clamp(k.at + (k.n < 4 ? 2.4 : 1.2) * (score - hoped), 1, 10); if (!r.helped) k.best = Math.max(k.best, level);
+    return more && !r.helped && k.n > 1;
   }
 
   /* ------------------------------------------- the row of little papers */
@@ -115,7 +120,7 @@
 
   async function play(chosen) {
     const p = page(), slot = p.got.length, id = chosen && PW.kinds[chosen] ? chosen : p.plan[slot], kind = PW.kinds[id], k = record(id);
-    const level = PW.clamp(k.level + (chosen ? 0 : slot === 0 ? -1 : slot === PAGE - 1 ? 1 : 0), 1, 10);
+    const level = PW.clamp(Math.round(k.at) + (chosen ? 0 : slot === 0 ? -1 : slot === PAGE - 1 ? 1 : 0), 1, 10);
     const t = show('puzzle'); row(); slide('in'); PW.audio.play('page');
     if (!k.n) { await example(kind, t); if (t !== step) return; slide('in'); PW.audio.play('page'); }
     const puzzle = kind.make(level, PW.random(Math.random() * 4e9)); puzzle.level = level;
@@ -158,10 +163,11 @@
 
   function shelf() {
     show('shelf'); const box = $('#shelf'), all = PW.save.shelf;
-    box.replaceChildren(...all.map((p, i) => { const b = h('button', { type: 'button', 'aria-label': `Book ${i + 1}: ${p.world}` }, p.pic ? h('img', { src: p.pic, alt: '' }) : null); b.addEventListener('click', () => look(p)); return b; }).reverse());
+    box.replaceChildren(...all.map((p, i) => { const b = h('button', { type: 'button', 'aria-label': `Book ${i + 1}: ${p.world}` }, p.pic ? h('img', { src: p.pic, alt: '' }) : icon('shelf')); b.addEventListener('click', () => look(p)); return b; }).reverse());
   }
   function look(p) {
     show('look'); looking = p; night = true; $('#b-night').replaceChildren(icon('sun')); book(p, PAGE, true); PW.audio.whole(p.world);
+    if (!p.pic) { const t = step; sleep(1200).then(() => { if (t === step) { p.pic = PW.world.photo(300, 200); PW.keep(); } }); }
   }
   function cards() {
     show('cards'); const box = $('#cards'), old = box.scrollTop; box.replaceChildren();
@@ -178,10 +184,9 @@
   function offer(yes) { clearTimeout(idle); app.classList.toggle('offer', yes); if (!yes) idle = setTimeout(() => { if (app.dataset.screen === 'puzzle') app.classList.add('offer'); }, 75000); }
   $('#field').addEventListener('miss', (e) => { if (e.detail >= 2) app.classList.add('offer'); });
   async function lamp() { if (app.classList.contains('example')) return; PW.audio.play('press'); if (await PW.sheet.hint()) offer(false); }
-  let showing = false;
   async function again() {
-    const v = PW.sheet.current; if (!v || v.demo || v.over || v.locked || showing) return; showing = true;
-    const t = step, back = PW.sheet.aside(); await example(v.kind, t); showing = false; if (t !== step) return; back(); if (v.kind.line) PW.audio.say(v.kind.say ? v.kind.say(v.puzzle) : v.kind.line);
+    const v = PW.sheet.current; if (!v || v.demo || v.over || v.locked) return;
+    const t = step, back = PW.sheet.aside(); await example(v.kind, t); if (t !== step) return; back(); if (v.kind.line) PW.audio.say(v.kind.say ? v.kind.say(v.puzzle) : v.kind.line);
   }
 
   /* ------------------------------------------- starting */

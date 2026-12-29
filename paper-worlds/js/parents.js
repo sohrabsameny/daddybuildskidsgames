@@ -16,8 +16,8 @@
     const press = (label, on, fn) => { const b = h('button', { type: 'button', 'aria-pressed': on === undefined ? undefined : String(on) }, label); b.addEventListener('click', () => fn(b)); return b; };
     const again = () => { const y = box.scrollTop; PW.keep(); PW.parents(box, leave); box.scrollTop = y; };
     const level = (k) => {
-      const r = PW.game.record(k.id), step = (d) => { r.level = PW.clamp(r.level + d, 1, 10); r.run = 0; again(); };
-      return h('span', { class: 'level' }, press('−', undefined, () => step(-1)), h('span', { class: 'bar', role: 'img', 'aria-label': `level ${r.level} of 10` }, PW.range(10, (i) => h('i', { class: i < r.level ? 'on' : '' }))), h('b', { class: 'n', 'aria-hidden': 'true' }, String(r.level)), press('+', undefined, () => step(1)));
+      const r = PW.game.record(k.id), now = Math.round(r.at), step = (d) => { r.at = PW.clamp(now + d, 1, 10); S.kinds[k.id] = r; again(); };
+      return h('span', { class: 'level' }, press('−', undefined, () => step(-1)), h('span', { class: 'bar', role: 'img', 'aria-label': `level ${now} of 10` }, PW.range(10, (i) => h('i', { class: i < now ? 'on' : '' }))), h('b', { class: 'n', 'aria-hidden': 'true' }, String(now)), press('+', undefined, () => step(1)));
     };
     const table = AREAS.flatMap(([a, title, text]) => {
       const list = Object.values(PW.kinds).filter((k) => k.area === a); if (!list.length) return [];

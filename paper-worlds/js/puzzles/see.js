@@ -290,7 +290,9 @@
     check(p) { const l = covers(WHOLES[p.whole](), p.pieces.map((q) => sit(q.c)), p.k); return l.length !== 1 ? `${l.length} ways to choose` : l[0].join() === p.answer.join() ? '' : 'other pieces are right'; },
     view(p, ui) {
       const whole = WHOLES[p.whole](), U = 30, n = p.pieces.length, wide = ui.wide, shown = p.pieces.map((q) => spin(q.c, q.r)), size = Math.max(3, ...shown.map((c) => Math.max(...c.map((q) => Math.max(q[0], q[1]))) + 1)) * U + 26, wb = box(whole.flatMap(tri)), ww = wb.x1 * U, wh = wb.y1 * U;
-      const cols = wide ? (n > 4 ? Math.ceil(n / 2) : 2) : n > 4 && n !== 7 ? 3 : n === 7 ? 3 : 2, rows = Math.ceil(n / cols), G = 12, cw = cols * (size + G) - G, ch = rows * (size + G) - G, W = wide ? ww + 46 + cw + 12 : Math.max(cw, ww) + 12, H = wide ? Math.max(ch, wh + 40) + 12 : wh + 46 + ch + 12, st = ui.stage(W, H);
+      // as many cards in a row as make everything biggest
+      const G = 12, fit = (cols) => { const rows = Math.ceil(n / cols), cw = cols * (size + G) - G, ch = rows * (size + G) - G, W = wide ? ww + 46 + cw + 12 : Math.max(cw, ww) + 12, H = wide ? Math.max(ch, wh + 40) + 12 : wh + 46 + ch + 12; return { cols, rows, cw, ch, W, H, k: Math.min(ui.room.w / W, ui.room.h / H) }; };
+      const { cols, rows, cw, ch, W, H } = [2, 3, 4].map(fit).sort((x, y) => y.k - x.k)[0], st = ui.stage(W, H);
       const ox = wide ? 6 : (W - ww) / 2, oy = wide ? (H - wh - 34) / 2 : 6, cx = wide ? ww + 52 : (W - cw) / 2, cy = wide ? (H - ch) / 2 : wh + 52, art = (c, r, color) => { const l = spin(c, r), b = box(l.flatMap(tri)); return PW.cut(outline(l.map(tri), U, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), color); };
       const shadow = s('path', { d: outline(whole.map(tri), U, -ox / U, -oy / U), fill: PW.color(p.color), opacity: 0.999 }), rings = range(p.k, (i) => s('circle', { cx: ox + ww / 2 + (i - (p.k - 1) / 2) * 24, cy: oy + wh + 21, r: 7, fill: '#fff', stroke: PW.TINT.grey, 'stroke-width': 2.4 })); st.append(PW.cut(outline(whole.map(tri), U, -ox / U, -oy / U), p.color), shadow, ...rings);
       let on = [], over = false; const cards = p.pieces.map((q, i) => {

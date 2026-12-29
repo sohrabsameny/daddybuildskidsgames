@@ -142,7 +142,7 @@
       if (Number.isInteger(d.pages) && d.pages >= 0) s.pages = d.pages;
       if (d.kinds && typeof d.kinds === 'object') for (const id in PW.kinds) {
         const k = d.kinds[id];
-        if (k && typeof k === 'object') s.kinds[id] = { level: PW.clamp(Math.round(+k.level) || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), run: Math.max(0, Math.round(+k.run) || 0), last: +k.last || 0, clean: Math.max(0, Math.round(+k.clean) || 0) };
+        if (k && typeof k === 'object') s.kinds[id] = { at: PW.clamp(+k.at || 1, 1, 10), best: PW.clamp(Math.round(+k.best) || 0, 0, 10), n: Math.max(0, Math.round(+k.n) || 0), last: Math.max(0, +k.last || 0) };
       }
       const page = (p) => p && typeof p === 'object' && typeof p.world === 'string' && Array.isArray(p.got) ? { world: p.world, book: Math.max(0, p.book | 0), got: p.got.slice(0, 10).map((g) => (g ? 1 : 0)), plan: Array.isArray(p.plan) ? p.plan.filter((x) => typeof x === 'string') : [], art: PW.goodArt(p.art), pic: typeof p.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(p.pic) && p.pic.length < 60000 ? p.pic : null } : null;
       s.page = page(d.page);

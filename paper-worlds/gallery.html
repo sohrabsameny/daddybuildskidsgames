@@ -7,6 +7,11 @@
 <style>
 html,body{margin:0;height:100%;background:#17323c;color:#f4f6f2;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
 #world{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px;background:rgba(8,26,33,.55)}
+nav button{font:inherit;padding:8px 13px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:inherit;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.24)}
+nav button[aria-pressed=true]{background:#f8c545;color:#3c2c00}
+nav hr{flex-basis:100%;height:0;margin:0;border:0}
 </style>
 </head>
 <body>
@@ -28,6 +33,21 @@ html,body{margin:0;height:100%;background:#17323c;color:#f4f6f2;font:16px/1.4 sy
 const q = new URLSearchParams(location.search), c = document.getElementById('world');
 if (PW.world.start(c)) { if (q.has('still')) PW.world.still = +q.get('still'); PW.world.open({ world: q.get('world') || 'sea', no: +q.get('no') || 0, got: q.has('n') ? +q.get('n') : 10, gold: [1, 0, 0, 1, 0, 0, 0, 1], evening: q.has('evening') }); addEventListener('resize', PW.world.resize); }
 window.READY = 1;
+// the gallery for parents: without the parameters of the tests there are some buttons
+if (!q.has('n') && !q.has('still')) {
+  PW.load(); let name = q.get('world') || 'meadow', evening = false, number = 0; const nav = document.createElement('nav'), worlds = {}, nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const add = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', () => { PW.audio.unlock(); fn(b); }); nav.append(b); return b; };
+  const open = (got) => { number++; PW.world.open({ world: name, no: 0, got, gold: [], evening }); for (const w in worlds) worlds[w].setAttribute('aria-pressed', w === name); };
+  for (const w of PW.worldOrder) worlds[w] = add(w[0].toUpperCase() + w.slice(1), () => { name = w; open(10); });
+  nav.append(document.createElement('hr'));
+  add('Fold it all again', async () => { evening = false; open(0); const me = number; await nap(500); for (let i = 0; i < 10 && me === number; i++) { PW.audio.phrase(name, i); await PW.world.rise(i, 0); } });
+  add('Day / evening', () => { evening = !evening; PW.world.evening(evening, 1500); });
+  add('Melody', () => PW.audio.whole(name));
+  document.body.append(nav); open(10); let from = null;
+  c.addEventListener('pointerdown', (e) => { PW.audio.unlock(); from = [e.clientX, e.clientY, 0]; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', (e) => { if (!from) return; PW.world.turn((e.clientX - from[0]) / innerWidth, (e.clientY - from[1]) / innerHeight); from = [e.clientX, e.clientY, from[2] + 1]; });
+  c.addEventListener('pointerup', (e) => { if (from && from[2] < 4) PW.world.act(PW.world.pick(e.clientX, e.clientY)); from = null; });
+}
 </script>
 </body>
 </html>

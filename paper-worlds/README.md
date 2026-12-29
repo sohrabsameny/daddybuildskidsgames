@@ -1,0 +1,142 @@
+# Paper worlds
+
+An empty page of a paper book lies on the table. The child solves a puzzle, and
+the first piece of a world folds up out of the page: a hill, a lighthouse, an old
+tree. After ten puzzles the page is full. Then evening comes, the lamps in the
+paper houses begin to shine, and a music box plays the whole melody.
+
+The puzzles are of the kinds that psychologists use in the Wechsler tests for
+children (and some more): find the rule, turn it in your head, remember, plan,
+compare. Nothing blinks, nothing runs away, there is no clock and no losing. The
+gift comes only after the thinking.
+
+There is nothing to read. A paper hand shows every kind of puzzle once, so a child
+who knows no English can play alone.
+
+## Play
+
+Open `index.html` with a double click, in Chrome, Edge, Firefox or Safari. It
+works without internet, with a finger, a mouse or the keyboard. Tap the cake with
+the right number of candles, then the yellow arrow.
+
+| | |
+| --- | --- |
+| the hand | shows the example again |
+| the lamp | helps in three steps: where to look, a smaller task, the next step |
+| the little papers above | the ten puzzles of this page; a golden one was a hard one |
+| the puzzle piece | the box with all kinds of puzzles, to choose one |
+| the books | all finished pages; every piece in them can be touched |
+| the wheel | **hold it for a moment:** the page for parents |
+
+One page is ten puzzles, about 10 to 15 minutes. That is a good moment to stop.
+
+**On a tablet or phone** the game needs a web address. If you make this
+repository public, so that everybody can see it, GitHub gives it one for free:
+*Settings*, *Pages*, *Deploy from a branch*, `main` and `/ (root)`, *Save*. A
+minute later the game is at
+`https://sohrabsameny.github.io/daddybuildskidsgames/paper-worlds/`.
+
+## The puzzles
+
+@@TABLE@@
+
+Every kind has ten levels, and the computer invents every puzzle anew, so they do
+not run out. Before a puzzle is shown it is solved by the computer: there is always
+an answer, and only one. (In the three kinds of *making* there is no right or
+wrong; the picture of the child stands in the paper world afterwards.)
+
+The game follows the child. Clean answers make a kind harder, many mistakes make it
+easier, so that most puzzles go well and some need real thinking.
+
+## For parents
+
+**What practice can do.** Four-year-olds who played reasoning puzzles for 15
+minutes a day became better at new reasoning problems after five weeks [1], and
+school children after eight weeks [2]. Turning and building train the thinking in
+space that helps with mathematics [3-6]. Planning, waiting and holding something in
+mind can be practised too, best a little every day and slowly harder [7].
+
+**What it cannot do.** Memory training makes children better at memory games, not
+more intelligent in general [8, 9]. This game is practice for thinking, not a way to
+raise an IQ, and it does not measure one.
+
+**Why it is made like this.**
+
+- About five of six answers should succeed: learning is fastest there [10].
+- The voice praises what the child *did* ("you kept on thinking"), not how clever
+  the child is. Children praised for effort go on longer after a failure [11].
+- There are no points and no surprises to collect. Rewards that are promised for
+  playing can take the fun out of a thing that was interesting by itself [12].
+  Here the gift is the page that grows out of the work.
+- The table is empty and the colours are calm: small children learn less in a room
+  full of decoration [13].
+- One puzzle in ten has no right answer. Having many ideas can be practised as
+  well [14].
+
+**How to help.** Sit beside your child and wait; thinking looks like doing nothing.
+Ask "How did you find that out?" And build it for real: blocks, jigsaws, folding
+paper and drawing train the same things.
+
+**It is not a test.** All puzzles were made for this game; none is taken from a real
+test. If your child will take one, tell the psychologist that your child has
+practised such tasks, because practice can change the result.
+
+## Change it
+
+**See all worlds:** open `gallery.html`. **Try one kind of puzzle:** open
+`puzzles.html`.
+
+**Add a kind of puzzle:** put a `PW.kind({ ... })` into one of the files in
+`js/puzzles/`. It needs `make` (invents a puzzle), `check` (solves it again in
+another way) and `view` (draws it). If you have [Node.js](https://nodejs.org/), this
+invents thousands of puzzles and looks for one without an answer or with two:
+
+```bash
+node tools/check-puzzles.js
+```
+
+**Add a world:** copy `js/worlds/sea.js`, change the ten pieces, and add its name
+to the list at the top of `js/worlds/paper3d.js`, a line to `index.html` and a
+melody to `js/music.js`.
+
+## Files
+
+| | |
+| --- | --- |
+| `js/game.js` | the page of the book, the levels, the screens |
+| `js/sheet.js` | the sheet: cards, dragging, hints, the paper hand |
+| `js/puzzles/` | all kinds of puzzles |
+| `js/worlds/` | the folding book (`paper3d.js`) and its worlds |
+| `js/audio.js`, `js/music.js`, `js/voice.js` | sounds, melodies, the recorded voice |
+| `js/parents.js` | the page for parents |
+| `js/kit.js`, `js/pictures.js` | drawing tools, saving, all small pictures |
+
+What was played is kept in this browser only. Nothing is sent anywhere.
+
+## Made with
+
+- 3-D: [three.js](https://threejs.org), MIT licence
+- Small pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT licence
+- Letters: [Andika](https://software.sil.org/andika/) by SIL International, SIL Open Font License
+- Voice: made with [Kokoro-82M](https://github.com/hexgrad/kokoro), Apache licence 2.0
+
+The licence texts are in `licences/`. The melodies and all paper worlds were made
+for this game. *Wechsler*, *WPPSI* and *WISC* are names of tests that belong to their
+publisher; this game has nothing to do with it.
+
+## Sources
+
+1. Bergman Nutley et al. 2011, [doi 10.1111/j.1467-7687.2010.01022.x](https://doi.org/10.1111/j.1467-7687.2010.01022.x)
+2. Mackey et al. 2011, [doi 10.1111/j.1467-7687.2010.01005.x](https://doi.org/10.1111/j.1467-7687.2010.01005.x)
+3. Jirout and Newcombe 2015, building blocks, [doi 10.1177/0956797614563338](https://doi.org/10.1177/0956797614563338)
+4. Levine et al. 2012, jigsaws, [doi 10.1037/a0025913](https://doi.org/10.1037/a0025913)
+5. Cheng and Mix 2014, turning shapes and arithmetic, [doi 10.1080/15248372.2012.725186](https://doi.org/10.1080/15248372.2012.725186)
+6. Uttal et al. 2013, 217 studies about spatial training, [doi 10.1037/a0028446](https://doi.org/10.1037/a0028446)
+7. Diamond and Lee 2011, [doi 10.1126/science.1204529](https://doi.org/10.1126/science.1204529)
+8. Melby-Lervåg et al. 2016, [doi 10.1177/1745691616635612](https://doi.org/10.1177/1745691616635612)
+9. Sala and Gobet 2017, [doi 10.1037/dev0000265](https://doi.org/10.1037/dev0000265)
+10. Wilson et al. 2019, [doi 10.1038/s41467-019-12552-4](https://doi.org/10.1038/s41467-019-12552-4)
+11. Mueller and Dweck 1998, [doi 10.1037/0022-3514.75.1.33](https://doi.org/10.1037/0022-3514.75.1.33)
+12. Deci et al. 1999, [doi 10.1037/0033-2909.125.6.627](https://doi.org/10.1037/0033-2909.125.6.627)
+13. Fisher et al. 2014, [doi 10.1177/0956797614533801](https://doi.org/10.1177/0956797614533801)
+14. Scott et al. 2004, [doi 10.1080/10400410409534549](https://doi.org/10.1080/10400410409534549)

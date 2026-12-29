@@ -59,11 +59,13 @@ svg{display:block;overflow:visible}
   right:calc(3.2*var(--m) + var(--r));bottom:calc(3*var(--m) + var(--d));box-shadow:0 4px 0 #c08f17,0 12px 26px rgba(0,0,0,.28);transition:opacity .5s,transform .12s;opacity:0;pointer-events:none}
 #go svg{width:56%;height:56%;pointer-events:none}
 #go.on{opacity:1;pointer-events:auto}
+#go.on svg{animation:breathe 3.6s ease-in-out 4s infinite}
+@keyframes breathe{0%,60%,to{transform:none}30%{transform:translateX(9%) scale(1.06)}}
 #go:active{transform:translateY(3px)}
 #app:is([data-screen=home],[data-screen=gift]) #go,#app.example #go{display:grid}
-#app[data-screen=home] #go{right:auto;left:calc(50% - .95*var(--b));width:calc(1.9*var(--b));height:calc(1.9*var(--b))}
+#app[data-screen=home] #go{width:calc(1.8*var(--b));height:calc(1.8*var(--b))}
 #app.example #go{width:var(--b);height:var(--b);right:calc(var(--m) + var(--r));bottom:auto;top:calc(var(--m) + var(--t));background:rgba(255,255,255,.2);color:#eaf3f0;box-shadow:none}
-@media (max-aspect-ratio:1/1){#app[data-screen=gift] #go{right:auto;left:calc(50% - .82*var(--b));bottom:calc(9*var(--u) + var(--d))}#app[data-screen=home] #go{bottom:calc(11*var(--u) + var(--d))}}
+@media (max-aspect-ratio:1/1){#app[data-screen=gift] #go{right:auto;left:calc(50% - .82*var(--b));bottom:calc(9*var(--u) + var(--d))}#app[data-screen=home] #go{right:auto;left:calc(50% - .9*var(--b));bottom:calc(9*var(--u) + var(--d))}}
 
 /* ------------------------------------------------------------------ the sheet */
 #sheet{position:absolute;z-index:2;left:calc(var(--m) + var(--l));right:calc(var(--m) + var(--r));top:calc(var(--b) + 2*var(--m) + var(--t));bottom:calc(var(--m) + var(--d) + 3px);
@@ -108,7 +110,7 @@ svg{display:block;overflow:visible}
 .dim{opacity:.28;transition:opacity .3s}
 .chosen>circle:first-child{stroke:#233a44;stroke-width:4.5}
 .soft{transition:opacity .3s}
-@media (prefers-reduced-motion:reduce){#sheet.in,#sheet.out,.yes,.oops{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#go.on svg{animation:none}#sheet.in,#sheet.out,.yes,.oops{animation-duration:.01s}}
 
 #hand{position:absolute;left:0;top:0;z-index:6;width:calc(13*var(--u));height:calc(13*var(--u));margin:calc(-1.2*var(--u)) 0 0 calc(-5.2*var(--u));pointer-events:none;opacity:0;transition:opacity .3s}
 #hand.on{opacity:1}
@@ -125,7 +127,7 @@ svg{display:block;overflow:visible}
 
 /* ------------------------------------------------------------------ the shelf and the box with all puzzles */
 #app[data-screen=shelf] #shelf,#app[data-screen=cards] #cards{top:calc(var(--b) + var(--m) + var(--t));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:flex-start;justify-content:center;-webkit-overflow-scrolling:touch}
-#shelf button{width:clamp(130px,26vmin,250px);aspect-ratio:3/2;border-radius:10px;background:#e8eeeb;overflow:hidden;box-shadow:0 0 0 5px #f4f6f2,0 5px 0 5px #c4472f,0 14px 24px rgba(4,26,32,.34);margin:8px;touch-action:pan-y}
+#shelf button{width:clamp(150px,36vmin,320px);aspect-ratio:3/2;border-radius:10px;background:#e8eeeb;overflow:hidden;box-shadow:0 0 0 5px #f4f6f2,0 5px 0 5px #c4472f,0 14px 24px rgba(4,26,32,.34);margin:8px;touch-action:pan-y}
 #shelf img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #cards button{width:clamp(74px,calc(16*var(--u)),132px);aspect-ratio:1;border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #cfd8d5,0 8px 16px rgba(4,26,32,.24);touch-action:pan-y}
 #cards button svg{width:100%;height:100%;pointer-events:none}
@@ -163,3 +165,4 @@ svg{display:block;overflow:visible}
 @media (max-width:640px){#parents{font-size:16px}#parents td.what{display:none}}
 
 @media (max-width:560px){#parents .bar{display:none}#parents .level .n{display:inline-block;min-width:1.3em;text-align:center}#parents td.num small{font-size:12px}}
+.flatworld{box-sizing:border-box;padding:calc(var(--b) + 1.6*var(--m) + var(--t)) 0 calc(2*var(--m) + var(--d))}

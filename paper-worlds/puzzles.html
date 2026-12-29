@@ -6,9 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/game.css">
+<style>
+#dad{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#eaf3f0;font:15px/1.2 system-ui,sans-serif;min-width:0}
+#dad :is(select,button){font:inherit;padding:8px 11px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:inherit;max-width:46vw}
+#dad option{color:#233a44}
+</style>
 </head>
 <body>
-<!-- for building and testing: puzzles.html?kind=matrix&level=5&seed=1 ; "demo" shows the paper hand -->
+<!-- for parents and for building: choose a kind and a level above. The tests use puzzles.html?kind=matrix&level=5&seed=1 ; "demo" shows the paper hand -->
 <div id="app" data-screen="puzzle">
   <nav id="bar"><div id="row"></div></nav>
   <main id="sheet"><div id="field"></div></main>
@@ -38,9 +43,20 @@
     const k = PW.kinds[kind], p = demo && k.demo ? k.demo(PW.random(seed)) : k.make(demo ? 1 : level, PW.random(seed)); p.level = p.level || level;
     window.result = null; const done = PW.sheet.open(k, p, { demo, max: k.steps }); if (!demo) PW.audio.say(k.say ? k.say(p) : k.line); return done.then((r) => { window.result = r; return r; });
   };
+  if (!q.has('kind')) return choose();
   const kind = q.get('kind') || Object.keys(PW.kinds)[0], level = +q.get('level') || 1; let seed = +q.get('seed') || 1;
   (async () => { for (;;) { await window.openPuzzle(kind, level, seed++, q.has('demo')); if (q.has('stay')) break; await new Promise((r) => setTimeout(r, 500)); } })();
   window.READY = 1;
+
+  /** without parameters: a list of all kinds, the level, a new puzzle, the example */
+  function choose() {
+    PW.load(); const { h } = PW, list = h('select', { 'aria-label': 'Kind of puzzle' }, Object.values(PW.kinds).map((k) => h('option', { value: k.id }, k.name))), show = h('span'); let level = 3, turn = 0;
+    const open = async (demo) => { const me = ++turn; show.textContent = `level ${level}`; await window.openPuzzle(list.value, level, Math.floor(Math.random() * 1e9), demo); if (me === turn) setTimeout(() => { if (me === turn) open(); }, 700); };
+    const add = (text, fn) => { const b = h('button', { type: 'button' }, text); b.addEventListener('click', () => { PW.audio.unlock(); b.blur(); fn(); }); return b; };
+    list.addEventListener('change', () => { list.blur(); open(); });
+    document.querySelector('#bar').replaceChildren(h('div', { id: 'dad' }, list, add('−', () => { level = Math.max(1, level - 1); open(); }), show, add('+', () => { level = Math.min(10, level + 1); open(); }), add('New puzzle', () => open()), add('Example', () => open(true)), add('Hint', () => PW.sheet.hint())));
+    open();
+  }
 }());
 </script>
 </body>

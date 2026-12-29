@@ -17,7 +17,7 @@
   'use strict';
   const { s, h, g } = PW;
   const $ = (q) => document.querySelector(q);
-  let sheet, field, hand, V = null;
+  let sheet, field, hand, V = null, waiting = null;                // the open puzzle; one that waits while an example is shown
 
   /* ------------------------------------------- time: everything stops when the sheet is closed */
   const frame = (fn) => (document.hidden || PW.speed > 5 ? setTimeout(() => fn(performance.now()), 16) : requestAnimationFrame(fn));
@@ -47,11 +47,15 @@
   const find = (v, el) => { while (el && el !== field) { const r = v.targets.get(el); if (r) return [el, r]; el = el.parentNode; } return null; };
   const open = (byHand) => V && V.alive && (byHand || (!V.locked && !V.demo && !V.over));
 
+  /** a finger is taken away in the middle: what it carried goes back */
+  const letGo = () => { if (active && !active.byHand) up({ pointerId: active.id }, true); active = null; };
   function down(e, byHand) {
+    // the end of an old press can get lost (the mouse left the window): the first finger of a new touch ends it
+    if (active && !byHand && active.type === e.pointerType && (e.isPrimary || active.id === e.pointerId)) letGo();
     if (!open(byHand) || active || e.button > 0) return;
     const f = find(V, e.target); if (!f) return;
     const [el, reg] = f;
-    active = { id: e.pointerId, el, reg, x: e.clientX, y: e.clientY, moved: false, byHand, v: V };
+    active = { id: e.pointerId, type: e.pointerType, el, reg, x: e.clientX, y: e.clientY, moved: false, byHand, v: V };
     el.classList.add('down');
     if (reg.drag && reg.now) begin(e);
   }
@@ -62,6 +66,7 @@
   function move(e) {
     const a = active; if (!a || e.pointerId !== a.id) return;
     if (a.v !== V || !V.alive) { active = null; return; }
+    if (e.pointerType === 'mouse' && !e.buttons) { letGo(); return; }
     if (!a.moved && a.reg.drag && Math.hypot(e.clientX - a.x, e.clientY - a.y) > 7) begin();
     if (a.moved) {
       const list = e.getCoalescedEvents && a.reg.fine ? e.getCoalescedEvents() : null;
@@ -106,6 +111,8 @@
     const ui = {
       /** true when there is more room beside than below */
       wide: field.clientWidth > field.clientHeight * 1.08,
+      /** the size of the sheet in pixels, to choose between arrangements */
+      room: { w: field.clientWidth, h: field.clientHeight },
       demo: v.demo, level: v.puzzle.level, calm: PW.calm,
       alive: () => v.alive,
       wait: (ms) => wait(v, ms),
@@ -343,7 +350,7 @@
     const go = async (x, y, ms) => { const from = { x: hand.x ?? innerWidth * 0.7, y: hand.y ?? innerHeight + 60 }; await tween(v, ms, (t) => put(PW.lerp(from.x, x, t), PW.lerp(from.y, y, t))); };
     const put = (x, y) => { hand.x = x; hand.y = y; hand.style.transform = `translate(${x}px,${y}px)`; };
     const fake = (x, y, target) => ({ pointerId: -7, clientX: x, clientY: y, target, button: 0 });
-    active = null; hand.classList.add('on');
+    letGo(); hand.classList.add('on');
     const el = a.tap || a.drag, p = a.path ? outside(svg, a.path[0][0], a.path[0][1]) : a.at ? outside(svg, a.at.x, a.at.y) : mid(el);
     await go(p.x, p.y, 620); if (mine !== busy) return;
     hand.classList.add('press');
@@ -374,12 +381,13 @@
 
   /* ------------------------------------------- opening, hints, closing */
   function finish(v) { const f = v.resolve; v.resolve = null; f?.({ mistakes: v.mistakes, hints: v.hints, helped: v.helped || 0, art: v.art, made: !!v.art, seconds: (performance.now() - v.t0) / 1000 }); }
+  function shut() { if (V) { V.alive = false; V = null; active = null; rest(); field?.classList.remove('locked', 'solved'); PW.audio.hush(); } }
   PW.sheet = {
     init() {
       sheet = $('#sheet'); field = $('#field'); hand = $('#hand');
       field.addEventListener('pointerdown', (e) => down(e));
       addEventListener('pointermove', (e) => move(e)); addEventListener('pointerup', (e) => up(e)); addEventListener('pointercancel', (e) => up(e, true));
-      addEventListener('blur', () => { if (active && !active.byHand) up({ pointerId: active.id }, true); });
+      addEventListener('blur', letGo);
       field.addEventListener('keydown', key);
       // presses that come from a screen reader or a switch: a click without a finger
       field.addEventListener('click', (e) => { if (e.detail === 0 && open()) { const f = find(V, e.target); if (f && f[1].tap) tap(f[0], f[1]); } });
@@ -388,7 +396,7 @@
     get current() { return V; },
     /** opens a puzzle; the promise is kept when it is solved (or, for an example, when the hand is ready) */
     open(kind, puzzle, o = {}) {
-      this.close();
+      shut();
       field.className = `k-${kind.id}`; field.replaceChildren();
       return new Promise((resolve) => {
         const v = V = { kind, puzzle, resolve, alive: true, over: false, locked: 0, demo: !!o.demo, voiced: o.voiced !== false, max: o.max, mistakes: 0, hints: 0, targets: new Map(), t0: performance.now() };
@@ -398,9 +406,10 @@
     },
     /** the lamp: 1 where to look, 2 the rule, 3 the hand does the next step */
     async hint() {
-      const v = V; if (!v || v.over || v.demo || v.locked) return 0;
-      const n = Math.min(3, (v.clues = (v.clues || 0) + 1)); v.hints++;
-      if (n < 3 && v.face.clue?.(n)) return n;
+      const v = V, now = performance.now(); if (!v || v.over || v.demo || v.locked || now - (v.asked || -1e9) < 2200 / PW.speed) return 0;
+      v.asked = now; const n = Math.min(3, (v.clues = (v.clues || 0) + 1)); v.hints++;
+      // when something is invented, the lamp gives ideas but never finishes the picture
+      if ((n < 3 || v.kind.area === 'make') && v.face.clue?.(n)) return n;
       const a = v.face.next?.(); if (!a || a.wait) return n;
       v.helped = (v.helped || 0) + 1; v.locked++;
       await perform(v, a); if (v !== V) return n;
@@ -408,11 +417,11 @@
     },
     /** puts the open puzzle aside for an example; the returned function lays it back as it was */
     aside() {
-      const v = V, all = document.createDocumentFragment(), look = field.className; all.append(...field.childNodes); V = null; active = null; PW.audio.hush();
-      return () => { this.close(); field.className = look; field.replaceChildren(all); V = v; v.fit?.(); };
+      letGo(); const v = V, all = document.createDocumentFragment(), look = field.className; all.append(...field.childNodes); V = null; PW.audio.hush(); waiting = v;
+      return () => { waiting = null; shut(); field.className = look; field.replaceChildren(all); V = v; v.fit?.(); };
     },
     skip() { if (V && V.demo) { const v = V; v.alive = false; rest(); finish(v); } },
-    close() { if (V) { V.alive = false; V = null; active = null; rest(); field?.classList.remove('locked', 'solved'); PW.audio.hush(); } },
+    close() { if (waiting) { waiting.alive = false; waiting = null; } shut(); },
     perform, mid, inside, outside,
   };
 }(globalThis.PW = globalThis.PW || {}));
