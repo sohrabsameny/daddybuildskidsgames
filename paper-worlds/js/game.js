@@ -151,11 +151,11 @@
   async function gift(p, slot, gold) {
     const t = show('gift');
     if (shown && shown.p === p && shown.got === slot && PW.world.book) { if (p.art) PW.world.art(PW.artCanvas(p.art)); } else book(p, slot);
-    PW.audio.phrase(p.world, slot, gold); await PW.world.rise(slot, gold); if (t !== step) return; shown = { p, got: slot + 1 };
+    PW.audio.phrase(p.world, slot, gold); await Promise.race([PW.world.rise(slot, gold), sleep(16000)]); if (t !== step) return;      // the way goes on even if a device loses its 3-D shown = { p, got: slot + 1 };
     if (slot < PAGE - 1) { await arrow(); if (t === step) play(); return; }
     // the page is full: evening comes, the lamps shine and the whole melody is heard
     await sleep(900); if (t !== step) return;
-    PW.audio.whole(p.world); await PW.world.evening(1); if (t !== step) return;
+    PW.audio.whole(p.world); await Promise.race([PW.world.evening(1), sleep(9000)]); if (t !== step) return;
     await Promise.race([PW.world.done(), sleep(4000)]); if (t !== step) return;
     p.pic = PW.world.photo(300, 200); page(); row();
     await arrow(); if (t === step) home();

@@ -16,7 +16,7 @@
       if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) { /* old */ }     // iPad: also with the switch on "silent"
       out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 4; out.connect(ctx.destination);
       const bus = (v) => { const g = ctx.createGain(); g.gain.value = v; g.connect(out); return g; };
-      music = bus(0.62); small = bus(0.5); voice = bus(1.35);
+      music = bus(0.62); small = bus(0.5); voice = bus(1.9);
       // the wooden box around the music box: a short, soft echo
       const n = Math.floor(ctx.sampleRate * 1.7), b = ctx.createBuffer(2, n, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let last = 0; for (let i = 0; i < n; i++) { last += (Math.random() * 2 - 1 - last) * 0.35; d[i] = last * (1 - i / n) ** 3.2; } }
@@ -99,6 +99,7 @@
   /* ------------------------------------------- the voice (recordings in js/voice.js, otherwise the voice of the device) */
   function clip(id) {
     if (!clips.has(id)) {
+      if (clips.size > 60) clips.delete(clips.keys().next().value);              // the oldest one goes, so that a long afternoon does not fill the memory
       const text = PW.VOICE && PW.VOICE[id];
       clips.set(id, !text ? Promise.resolve(null) : new Promise((ok) => {
         const raw = atob(text), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
