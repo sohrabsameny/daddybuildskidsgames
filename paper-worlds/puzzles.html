@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper worlds - one puzzle at a time</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<!-- for building and testing: puzzles.html?kind=matrix&level=5&seed=1 ; "demo" shows the paper hand -->
+<div id="app" data-screen="puzzle">
+  <nav id="bar"><div id="row"></div></nav>
+  <main id="sheet"><div id="field"></div></main>
+  <div id="hand" aria-hidden="true"></div>
+</div>
+<script src="js/kit.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/music.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/puzzles/think.js"></script>
+<script src="js/puzzles/see.js"></script>
+<script src="js/puzzles/words.js"></script>
+<script src="js/puzzles/remember.js"></script>
+<script src="js/puzzles/look.js"></script>
+<script src="js/puzzles/build.js"></script>
+<script src="js/puzzles/plan.js"></script>
+<script src="js/puzzles/make.js"></script>
+<script src="js/voice.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), $ = (x) => document.querySelector(x);
+  PW.sheet.init(); $('#hand').append(PW.pic('backhand-index-pointing-up', 16, 16, 32)); $('#hand').firstChild.setAttribute('viewBox', '0 0 32 32');
+  addEventListener('pointerdown', () => PW.audio.unlock());
+  /** opens one puzzle and remembers what happened */
+  window.openPuzzle = (kind, level, seed, demo) => {
+    const k = PW.kinds[kind], p = demo && k.demo ? k.demo(PW.random(seed)) : k.make(demo ? 1 : level, PW.random(seed)); p.level = p.level || level;
+    window.result = null; const done = PW.sheet.open(k, p, { demo, max: k.steps }); if (!demo) PW.audio.say(k.say ? k.say(p) : k.line); return done.then((r) => { window.result = r; return r; });
+  };
+  const kind = q.get('kind') || Object.keys(PW.kinds)[0], level = +q.get('level') || 1; let seed = +q.get('seed') || 1;
+  (async () => { for (;;) { await window.openPuzzle(kind, level, seed++, q.has('demo')); if (q.has('stay')) break; await new Promise((r) => setTimeout(r, 500)); } })();
+  window.READY = 1;
+}());
+</script>
+</body>
+</html>
