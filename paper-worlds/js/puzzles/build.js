@@ -12,8 +12,8 @@
   let last = 0;
   /** clip paths need names that nobody else has, also when two puzzles are open one after the other */
   const unique = (name) => `${name}-${++last}`;
-  /** the drawing, exactly as big as the sheet; a pressed thing gets no frame from the browser, only one that was reached with the keyboard does */
-  const room = (ui) => { const e = ui.stage(ui.room.w || 900, ui.room.h || 560); e.append(s('style', {}, '.stage :focus:not(:focus-visible){outline:none}')); return e; };
+  /** the drawing, exactly as big as the sheet */
+  const room = (ui) => ui.stage(ui.room.w || 900, ui.room.h || 560);
   /** the biggest size for which everything has room */
   const biggest = (from, to, fits) => { let k = from; while (k > to && !fits(k)) k -= 1; return k; };
 
@@ -252,7 +252,7 @@
     { n: 5, slant: 28, turned: 2 }, { n: 6, slant: 30, turned: 4 }, { n: 7, slant: 26, wave: 0.05, turned: 5 }, { n: 8, slant: 28, wave: 0.06, turned: 7 }, { n: 9, slant: 30, wave: 0.07, turned: 9 },
   ];
   PW.kind({
-    id: 'jigsaw', area: 'see', from: 4, name: 'Put the picture together', line: 'jigsaw', test: 'Object Assembly', trains: 'seeing how parts make a whole, turning things in the mind',
+    id: 'jigsaw', area: 'see', long: true, from: 4, name: 'Put the picture together', line: 'jigsaw', test: 'Object Assembly', trains: 'seeing how parts make a whole, turning things in the mind',
     icon: () => [[0, 'M-60 -60H0L-8 0L4 60H-60Z', -5, 3], [1, 'M60 -60H0L-8 0L4 60H60Z', 6, -4]].map(([i, d, x, y]) => { const n = unique('icon'); return g(50 + x, 50 + y, 1, i * 5, s('clipPath', { id: n }, s('path', { d })), s('g', { 'clip-path': `url(#${n})` }, PW.pic('cat-face', 0, 0, 88))); }),
     make: (level, R) => { let pic; return PW.until((no) => {
       if (no % 20 === 0) pic = R.pick(THINGS);
@@ -395,7 +395,7 @@
   }
   const FORMS = ['circle', 'square', 'triangle', 'star', 'heart', 'moon', 'drop', 'flower', 'cross'];
   PW.kind({
-    id: 'sudoku', area: 'think', from: 5, name: 'Each one only once', line: 'sudoku', test: '', trains: 'thinking step by step, looking in several directions',
+    id: 'sudoku', area: 'think', long: true, from: 5, name: 'Each one only once', line: 'sudoku', test: '', trains: 'thinking step by step, looking in several directions',
     icon: () => [PW.field(6, 6, 88, 88), PW.line('M50 12V88M12 50H88', 'line', 2.5), ...[['circle', 'red', 28, 28], ['star', 'yellow', 72, 28], ['star', 'yellow', 28, 72]].map(([a, c, x, y]) => PW.shape(a, c, x, y, 30)), PW.hole(56, 56, 32)],
     make: (level, R) => PW.until(() => {
       const L = SSTEPS[level], n = L.n, f = Array(n * n).fill(null), want = R.int(...L.open); let open = 0;

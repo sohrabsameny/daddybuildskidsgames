@@ -88,7 +88,9 @@
 
   function key(e) {
     if (!open() || e.ctrlKey || e.metaKey || e.altKey) return;
-    const f = find(V, document.activeElement);
+    // a chosen button beside the sheet (the lamp) keeps Enter and the arrows for itself
+    const at = document.activeElement, away = at && at !== document.body && !field.contains(at); if (away && e.key.length > 1) return; if (away && e.key === ' ') return;
+    const f = find(V, at);
     if ((e.key === 'Enter' || e.key === ' ') && f && f[1].tap && !e.repeat) { e.preventDefault(); tap(f[0], f[1]); return; }
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (d) {
@@ -403,7 +405,7 @@
       field.addEventListener('pointerdown', (e) => down(e));
       addEventListener('pointermove', (e) => move(e)); addEventListener('pointerup', (e) => up(e)); addEventListener('pointercancel', (e) => up(e, true));
       addEventListener('blur', letGo);
-      field.addEventListener('keydown', key);
+      addEventListener('keydown', key);
       // presses that come from a screen reader or a switch: a click without a finger
       field.addEventListener('click', (e) => { if (e.detail === 0 && open()) { const f = find(V, e.target); if (f && f[1].tap) tap(f[0], f[1]); } });
       if (typeof ResizeObserver === 'function') new ResizeObserver(() => V?.fit?.()).observe(field); else addEventListener('resize', () => V?.fit?.());

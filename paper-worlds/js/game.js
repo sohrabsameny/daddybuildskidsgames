@@ -10,7 +10,7 @@
   'use strict';
   const { s, h } = PW, $ = (q) => document.querySelector(q);
   const app = $('#app'), go = $('#go'), sheet = $('#sheet'), canvas = $('#world');
-  const PAGE = 10, MAKE = 4;                       // pieces on a page; the 5th puzzle is something to invent
+  const PAGE = 10;                                 // pieces on a page; the 5th puzzle is something to invent
   let step = 0, onGo = null, looking = null, night = false, shown = null, idle = 0;
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms / PW.speed));
 

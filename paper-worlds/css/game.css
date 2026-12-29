@@ -19,6 +19,7 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 button:focus{outline:none}
 #app :focus-visible{outline:4px solid #7fb4ff;outline-offset:3px}
 #field :focus-visible{outline-color:#2f63b0}
+#field :focus:not(:focus-visible){outline:none}
 svg{display:block;overflow:visible}
 [hidden]{display:none!important}
 .type{font-family:'Andika',system-ui,sans-serif}

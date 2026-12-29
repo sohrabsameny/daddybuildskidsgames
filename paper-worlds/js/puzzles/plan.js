@@ -12,7 +12,7 @@
   'use strict';
   const { s, g, range } = PW;
   /** the stage; a pressed thing gets no frame from the browser, only one that was reached with the keyboard does */
-  const room = (ui) => { const e = ui.stage(ui.room.w || 900, ui.room.h || 560); e.append(s('style', {}, '.stage :focus:not(:focus-visible){outline:none}')); return e; };
+  const room = (ui) => ui.stage(ui.room.w || 900, ui.room.h || 560);
   /** the biggest size for which everything has room */
   const biggest = (from, to, fits) => { let k = from; while (k > to && !fits(k)) k -= 1; return k; };
   const HALO = '#f0a51e';
@@ -433,7 +433,7 @@
   /** the wrong ways: for every field beside the right way, all fields that lie behind it */
   function traps(p, { before, list }) { const right = new Set(back(before, p.to)), at = {}, out = []; for (const a of list) { if (right.has(a)) continue; if (right.has(before[a])) { at[a] = out.length; out.push([a]); } else { at[a] = at[before[a]]; out[at[a]].push(a); } } return out; }
   PW.kind({
-    id: 'maze', area: 'plan', from: 4, name: 'Find the way', line: 'maze', test: '', trains: 'looking ahead, trying another way, guiding the finger carefully',
+    id: 'maze', area: 'plan', from: 4, name: 'Find the way', line: 'maze', test: 'Mazes', trains: 'looking ahead, trying another way, guiding the finger carefully',
     icon: () => [PW.rect(8, 8, 84, 84, 6, 'white'), PW.line('M14 8H86Q92 8 92 14V86Q92 92 86 92H14Q8 92 8 86V14Q8 8 14 8ZM8 36H36M36 92V64H64V36', 'ink', 6), PW.line('M22 78V50H50V22H78', 'blue', 7), PW.pic('mouse', 22, 77, 27), PW.pic('cheese-wedge', 78, 22, 22)],
     make: (level, R) => PW.until(() => {
       const L = MSTEPS[level], { w, h } = L, n = w * h, doors = Array(n).fill(0), seen = new Set([R.int(0, n - 1)]), list = [...seen], p = { w, h };

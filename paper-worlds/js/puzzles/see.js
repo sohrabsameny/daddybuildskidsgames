@@ -8,7 +8,7 @@
  */
 (function (PW) {
   'use strict';
-  const { s, g, range } = PW, FIELD = PW.field, HOLE = PW.hole;
+  const { s, g, range } = PW, HOLE = PW.hole;
   const near = (list, a) => list.some((b) => JSON.stringify(a) === JSON.stringify(b));
 
   /* ================================================================== small pieces that touch */
